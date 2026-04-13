@@ -70,13 +70,14 @@ public class HtmlReportGenerator {
 
         replayField.setRecorder((gridBeforeGravity, matchedLines, stepScore, comboDepth) -> {
             if (matchedLines.size() == 1) {
-                comboParts.add(String.valueOf(matchedLines.get(0).size()));
+                comboParts.add(String.valueOf(matchedLines.getFirst().size()));
             } else if (matchedLines.size() > 1) {
                 StringBuilder part = new StringBuilder("(");
                 for (int k = 0; k < matchedLines.size(); k++) {
                     part.append(matchedLines.get(k).size());
-                    if (k < matchedLines.size() - 1)
+                    if (k < matchedLines.size() - 1) {
                         part.append(" + ");
+                    }
                 }
                 part.append(")");
                 comboParts.add(part.toString());

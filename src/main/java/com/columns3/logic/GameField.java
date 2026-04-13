@@ -23,20 +23,24 @@ public class GameField {
     private static final int MAX_POINTS_TO_CARRY = 30;
     public static final int STACK_STARTING_COL_POS = 2;
     public static final int ROWS = 13;
+    public static final int TOTAL_ROWS = 15;
+    private static final int INVISIBLE_ROWS = TOTAL_ROWS - ROWS;
     public static final int COLS = 6;
+    
     private final Block[][] grid;
+    private CascadeRecorder recorder;
 
     public GameField() {
-        this.grid = new Block[COLS][ROWS];
+        this.grid = new Block[COLS][TOTAL_ROWS];
         for (int c = 0; c < COLS; c++) {
             Arrays.fill(grid[c], Block.EMPTY);
         }
     }
 
     public GameField(GameField other) {
-        this.grid = new Block[COLS][ROWS];
+        this.grid = new Block[COLS][TOTAL_ROWS];
         for (int c = 0; c < COLS; c++) {
-            System.arraycopy(other.grid[c], 0, this.grid[c], 0, ROWS);
+            System.arraycopy(other.grid[c], 0, this.grid[c], 0, TOTAL_ROWS);
         }
     }
 
@@ -48,27 +52,38 @@ public class GameField {
         grid[col][row] = block;
     }
 
-    public boolean canInsert(int col) {
-        return grid[col][ROWS - 1] == Block.EMPTY &&
-                grid[col][ROWS - 2] == Block.EMPTY &&
-                grid[col][ROWS - 3] == Block.EMPTY;
-    }
-
-    private CascadeRecorder recorder;
-
     public void setRecorder(CascadeRecorder recorder) {
         this.recorder = recorder;
     }
 
     public PlacementResult insertStack(int col, Stack stack) {
-        // If the starting column is full, we cannot insert the stack
+        validateStartingColumn();
+        validatePassThroughPath(col);
+
+        int highestEmpty = findHighestEmptyRow(col);
+        if (highestEmpty > TOTAL_ROWS - 3) {
+            throw new StackInsertionException("Cannot insert stack - target column is full");
+        }
+
+        placeStackBlocks(col, highestEmpty, stack);
+
+        PlacementResult comboRes = resolveCombos();
+        validateInvisibleRowsEmpty();
+
+        int totalFrames = calculateTravelFrames(col, highestEmpty) + comboRes.frames();
+        return new PlacementResult(comboRes.score(), totalFrames,
+                comboRes.multiLineComboStepCount(), comboRes.comboSteps());
+    }
+
+    private void validateStartingColumn() {
         if (grid[STACK_STARTING_COL_POS][ROWS - 1] != Block.EMPTY) {
             throw new StackInsertionException(
                     String.format("Column %d is fully occupied", STACK_STARTING_COL_POS));
         }
+    }
 
-        // You cannot pass through a column if it has 1 or less empty rows
-        int step = Integer.compare(col, STACK_STARTING_COL_POS); // where to move, left or right
+    private void validatePassThroughPath(int col) {
+        int step = Integer.compare(col, STACK_STARTING_COL_POS);
         if (step != 0) {
             for (int colIndex = STACK_STARTING_COL_POS + step; colIndex != col; colIndex += step) {
                 if (grid[colIndex][ROWS - 2] != Block.EMPTY) {
@@ -77,27 +92,38 @@ public class GameField {
                 }
             }
         }
+    }
 
+    private int findHighestEmptyRow(int col) {
         int highestEmpty = 0;
-        while (highestEmpty < ROWS && grid[col][highestEmpty] != Block.EMPTY) {
+        while (highestEmpty < TOTAL_ROWS && grid[col][highestEmpty] != Block.EMPTY) {
             highestEmpty++;
         }
-        if (highestEmpty > ROWS - 3) {
-            throw new StackInsertionException("Cannot insert stack - target column is full");
-        }
+        return highestEmpty;
+    }
 
-        int rowsTraveled = (ROWS - 1) - highestEmpty;
+    private int calculateTravelFrames(int col, int highestEmpty) {
+        int rowsTraveled = Math.max(0, (ROWS - 1) - highestEmpty);
         int verticalFrames = rowsTraveled * INGAME_ACTION_DURATION_VERT_TRAVEL_PER_ROW;
         int horizontalFrames = Math.abs(col - STACK_STARTING_COL_POS) * INGAME_ACTION_DURATION_HORIZ_SHIFT;
-        int totalFrames = verticalFrames + horizontalFrames + INGAME_ACTION_DURATION_NEXT_STACK_PREPARATION;
+        return verticalFrames + horizontalFrames + INGAME_ACTION_DURATION_NEXT_STACK_PREPARATION;
+    }
 
-        grid[col][highestEmpty] = stack.get(0); // bot
+    private void placeStackBlocks(int col, int highestEmpty, Stack stack) {
+        grid[col][highestEmpty] = stack.get(0);     // bot
         grid[col][highestEmpty + 1] = stack.get(1); // mid
         grid[col][highestEmpty + 2] = stack.get(2); // top
+    }
 
-        PlacementResult comboRes = resolveCombos();
-        return new PlacementResult(comboRes.score(), totalFrames + comboRes.frames(),
-                comboRes.multiLineComboStepCount(), comboRes.comboSteps());
+    private void validateInvisibleRowsEmpty() {
+        for (int c = 0; c < COLS; c++) {
+            for (int r = ROWS; r < TOTAL_ROWS; r++) {
+                if (grid[c][r] != Block.EMPTY) {
+                    throw new StackInsertionException(
+                            "Insertion invalid - blocks remain in invisible rows after combo resolution");
+                }
+            }
+        }
     }
 
     public PlacementResult resolveCombos() {
@@ -118,9 +144,8 @@ public class GameField {
             int stepBaseScore = 0;
             Set<Point> blocksToRemove = new HashSet<>();
             for (Set<Point> line : matchedLines) {
-                int lineLen = line.size();
-                // it's the columns 3 points formula!
-                stepBaseScore += 3 * (lineLen - 2) + 4 * (comboDepth - 1);
+                int lineLength = line.size();
+                stepBaseScore = applyColumns3PointsFormula(stepBaseScore, lineLength, comboDepth);
                 blocksToRemove.addAll(line);
             }
 
@@ -142,11 +167,16 @@ public class GameField {
         return new PlacementResult(comboScore, totalFrames, multiLineComboCount, comboDepth - 1);
     }
 
+    private static int applyColumns3PointsFormula(int stepBaseScore, int lineLength, int comboDepth) {
+        stepBaseScore += 3 * (lineLength - 2) + 4 * (comboDepth - 1);
+        return stepBaseScore;
+    }
+
     private int calculateMaxDrop(Set<Point> blocksToRemove) {
         int maxDrop = 0;
         for (int col = 0; col < COLS; col++) {
             int currentGap = 0;
-            for (int row = 0; row < ROWS; row++) {
+            for (int row = 0; row < TOTAL_ROWS; row++) {
                 if (blocksToRemove.contains(new Point(col, row))) {
                     currentGap++;
                 } else if (grid[col][row] != Block.EMPTY) {
@@ -175,14 +205,14 @@ public class GameField {
 
                     int px = x - dx;
                     int py = y - dy;
-                    if (isValid(px, py) && grid[px][py] == color) {
+                    if (isVisible(px, py) && grid[px][py] == color) {
                         continue;
                     }
 
                     int nx = x;
                     int ny = y;
                     int len = 0;
-                    while (isValid(nx, ny) && grid[nx][ny] == color) {
+                    while (isVisible(nx, ny) && grid[nx][ny] == color) {
                         len++;
                         nx += dx;
                         ny += dy;
@@ -205,19 +235,23 @@ public class GameField {
         return lines;
     }
 
-    private boolean isValid(int col, int row) {
+    private boolean isVisible(int col, int row) {
         return col >= 0 && col < COLS && row >= 0 && row < ROWS;
+    }
+
+    private boolean isValid(int col, int row) {
+        return col >= 0 && col < COLS && row >= 0 && row < TOTAL_ROWS;
     }
 
     private void removeBlocksAndApplyGravity(Set<Point> toRemove) {
         for (int col = 0; col < COLS; col++) {
             List<Block> remaining = new ArrayList<>();
-            for (int row = 0; row < ROWS; row++) {
+            for (int row = 0; row < TOTAL_ROWS; row++) {
                 if (grid[col][row] != Block.EMPTY && !toRemove.contains(new Point(col, row))) {
                     remaining.add(grid[col][row]);
                 }
             }
-            for (int row = 0; row < ROWS; row++) {
+            for (int row = 0; row < TOTAL_ROWS; row++) {
                 if (row < remaining.size()) {
                     grid[col][row] = remaining.get(row);
                 } else {

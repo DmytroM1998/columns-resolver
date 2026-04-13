@@ -220,4 +220,81 @@ public class GameFieldTest {
         PlacementResult res14 = field.insertStack(4, Stack.fromString("OBG").swap(1));
         assertEquals(30, res14.score());
     }
+
+    /**
+     * Col 2 has 12 blocks (rows 0–11). Rows 8–9 = Y, Rows 10–11 = R.
+     * Stack RYB: R at row 12 (visible), Y at 13 (invisible), B at 14 (invisible).
+     * 1st combo: R vertical at rows 10–12. Clears 3.
+     * Gravity pulls Y (row 13→10), B (row 14→11). Now Y at rows 8, 9, 10 → 2nd combo.
+     * After 2nd combo: B falls to row 8. 9 blocks total, all visible → valid insertion.
+     */
+    @Test
+    public void insertStack_overflowWithVerticalComboAndCascade_isValid() {
+        GameField field = new GameField();
+        fillColumnWithAlternatingBlocks(field, 2, 0, 7);
+        field.setBlock(2, 8, Block.Y);
+        field.setBlock(2, 9, Block.Y);
+        field.setBlock(2, 10, Block.R);
+        field.setBlock(2, 11, Block.R);
+
+        PlacementResult result = field.insertStack(2, Stack.fromString("RYB"));
+
+        assertTrue(result.score() > 0, "Should have scored from the combo cascade");
+        assertTrue(result.comboSteps() >= 2, "Should have at least 2 cascade steps");
+        assertEquals(Block.EMPTY, field.getBlock(2, GameField.ROWS - 1),
+                "Top visible row should be empty after cascade");
+    }
+
+    /**
+     * Col 2 has 12 blocks (rows 0–11). Row 11 = B.
+     * Stack GPO: G at row 12 (visible), P at 13, O at 14.
+     * G doesn't match B at row 11 → no combo fires.
+     * Blocks remain at rows 13–14 → invalid insertion (throws exception).
+     */
+    @Test
+    public void insertStack_overflowWithNoMatch_isInvalid() {
+        GameField field = new GameField();
+        fillColumnWithAlternatingBlocks(field, 2, 0, 10);
+        field.setBlock(2, 11, Block.B);
+
+        assertThrows(StackInsertionException.class,
+                () -> field.insertStack(2, Stack.fromString("GPO")),
+                "Should throw because blocks remain in invisible rows");
+    }
+
+    /**
+     * Cols 0, 1, 2 filled with 12, 13, 12 blocks respectively.
+     * A diagonal of R's at (col 0, row 11), (col 1, row 12), (col 2, row 13)
+     * would form a match — but row 13 is invisible and must not participate.
+     * Only 2 visible R's on the diagonal → no match. Blocks remain in invisible
+     * rows → invalid insertion.
+     */
+    @Test
+    public void insertStack_diagonalMatchInInvisibleArea_isInvalid() {
+        GameField field = new GameField();
+        // Col 0: 12 blocks, top block (row 11) = R
+        fillColumnWithAlternatingBlocks(field, 0, 0, 10);
+        field.setBlock(0, 11, Block.R);
+
+        // Col 1: 13 blocks (rows 0–12), top block (row 12) = R
+        fillColumnWithAlternatingBlocks(field, 1, 0, 11);
+        field.setBlock(1, 12, Block.R);
+
+        // Col 2: 12 blocks, row 11 != R to avoid accidental vertical match
+        fillColumnWithAlternatingBlocks(field, 2, 0, 10);
+        field.setBlock(2, 11, Block.P);
+
+        // Stack: mid = R goes to row 13 (invisible), completing the diagonal
+        // Bot = G at row 12 (doesn't match P at 11), Top = Y at row 14
+        assertThrows(StackInsertionException.class,
+                () -> field.insertStack(2, Stack.fromString("GRY")),
+                "Diagonal match must not count when one block is in the invisible area");
+    }
+
+    private void fillColumnWithAlternatingBlocks(GameField field, int col, int fromRow, int toRow) {
+        for (int row = fromRow; row <= toRow; row++) {
+            int ordinal = (row + col * 2) % 6; // 6 non-empty blocks (R, O, Y, G, B, P)
+            field.setBlock(col, row, Block.values()[ordinal]);
+        }
+    }
 }
