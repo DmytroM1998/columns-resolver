@@ -4,5 +4,6 @@ public record PlacementResult(
         int score,
         int frames,
         int multiLineComboStepCount,
-        int comboSteps) {
+        int comboSteps,
+        int clearedJewels) {
 }

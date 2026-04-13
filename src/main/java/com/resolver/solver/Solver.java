@@ -16,6 +16,7 @@ public class Solver {
   private static final int BEAM_WIDTH = ConfigManager.getInt("solver.beam.width", 100000);
   // Default heuristic coefficients and limits
   private static final double REWARD_COLLECTED_POINTS = ConfigManager.getDouble("solver.reward.collected.points", 1000.0);
+  private static final double REWARD_COLLECTED_JEWELS = ConfigManager.getDouble("solver.reward.collected.jewels", 50.0);
   private static final double REWARD_CARRY_POINTS = ConfigManager.getDouble("solver.reward.carry.points", 10.0);
   private static final double REWARD_POTENTIAL_MATCHES = ConfigManager.getDouble("solver.reward.potential.matches", 50.0);
   private static final int DANGER_ZONE_HEIGHT = ConfigManager.getInt("solver.danger.zone.height", 11);
@@ -154,6 +155,7 @@ public class Solver {
 
   private double heuristic(State state) {
     double score = state.totalCollectedPoints * REWARD_COLLECTED_POINTS + state.carryPoints * REWARD_CARRY_POINTS;
+    score += state.totalCollectedJewels * REWARD_COLLECTED_JEWELS;
 
     int maxHeight = 0;
     int totalHeight = 0;

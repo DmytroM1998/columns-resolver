@@ -17,6 +17,7 @@ public class State implements Comparable<State> {
 
     // heuristic-wise fields
     public final int totalCollectedPoints;
+    public final int totalCollectedJewels;
     public final int totalFrames;
     public final int maxMultiLineComboStep;
     public final int totalSingleDepthMatches;
@@ -26,12 +27,13 @@ public class State implements Comparable<State> {
     public record Move(Stack originalStack, int swaps, int col, int comboScore, int frames) {
     }
 
-    private State(GameField field, int carryPoints, int totalCollectedPoints, int totalFrames,
+    private State(GameField field, int carryPoints, int totalCollectedPoints, int totalCollectedJewels, int totalFrames,
             int maxMultiLineComboStep, int totalSingleDepthMatches, int totalSingleDepthMultiLineMatches,
             int firstComboStep, List<Move> moves) {
         this.field = field;
         this.carryPoints = carryPoints;
         this.totalCollectedPoints = totalCollectedPoints;
+        this.totalCollectedJewels = totalCollectedJewels;
         this.totalFrames = totalFrames;
         this.maxMultiLineComboStep = maxMultiLineComboStep;
         this.totalSingleDepthMatches = totalSingleDepthMatches;
@@ -44,6 +46,7 @@ public class State implements Comparable<State> {
         this.field = new GameField(field);
         this.carryPoints = 0;
         this.totalCollectedPoints = 0;
+        this.totalCollectedJewels = 0;
         this.totalFrames = 0;
         this.maxMultiLineComboStep = 0;
         this.totalSingleDepthMatches = 0;
@@ -67,6 +70,7 @@ public class State implements Comparable<State> {
 
         nextCarry -= withdrawn;
         int nextTotalPoints = this.totalCollectedPoints + withdrawn;
+        int nextTotalCollectedJewels = this.totalCollectedJewels + result.clearedJewels();
         int nextTotalFrames = this.totalFrames + result.frames();
         int nextMaxMultiLine = Math.max(this.maxMultiLineComboStep, result.multiLineComboStepCount());
         int nextSingleDepth = this.totalSingleDepthMatches + (result.comboSteps() == 1 && result.score() > 0 ? 1 : 0);
@@ -76,7 +80,7 @@ public class State implements Comparable<State> {
         List<Move> nextMoves = new ArrayList<>(this.moves);
         nextMoves.add(new Move(originalStack, swaps, col, result.score(), result.frames()));
 
-        return new State(nextField, nextCarry, nextTotalPoints, nextTotalFrames, nextMaxMultiLine, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep, nextMoves);
+        return new State(nextField, nextCarry, nextTotalPoints, nextTotalCollectedJewels, nextTotalFrames, nextMaxMultiLine, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep, nextMoves);
     }
 
     @Override

@@ -72,7 +72,7 @@ public class GameField {
 
         int totalFrames = calculateTravelFrames(col, highestEmpty) + comboRes.frames();
         return new PlacementResult(comboRes.score(), totalFrames,
-                comboRes.multiLineComboStepCount(), comboRes.comboSteps());
+                comboRes.multiLineComboStepCount(), comboRes.comboSteps(), comboRes.clearedJewels());
     }
 
     private void validateStartingColumn() {
@@ -131,6 +131,7 @@ public class GameField {
         int comboDepth = 1;
         int totalFrames = 0;
         int lastStepMatchedLinesCount = 0;
+        int totalClearedJewels = 0;
 
         while (true) {
             totalFrames += INGAME_ACTION_DURATION_SCANNING;
@@ -150,6 +151,7 @@ public class GameField {
             }
 
             int maxDrop = calculateMaxDrop(blocksToRemove);
+            totalClearedJewels += blocksToRemove.size();
             totalFrames += INGAME_ACTION_DURATION_IDLE_AFTER_LINE_CLEAR
                     + (maxDrop * INGAME_ACTION_DURATION_PER_ROW_FALL);
 
@@ -164,7 +166,7 @@ public class GameField {
         }
 
         int multiLineComboCount = (lastStepMatchedLinesCount > 1) ? lastStepMatchedLinesCount : 0;
-        return new PlacementResult(comboScore, totalFrames, multiLineComboCount, comboDepth - 1);
+        return new PlacementResult(comboScore, totalFrames, multiLineComboCount, comboDepth - 1, totalClearedJewels);
     }
 
     private static int applyColumns3PointsFormula(int stepBaseScore, int lineLength, int comboDepth) {
