@@ -1,9 +1,9 @@
-package com.columns3.output;
+package com.resolver.output;
 
-import com.columns3.solver.State;
-import com.columns3.logic.GameField;
-import com.columns3.logic.Point;
-import com.columns3.logic.Block;
+import com.resolver.solver.State;
+import com.resolver.logic.GameField;
+import com.resolver.logic.Point;
+import com.resolver.logic.Block;
 
 import java.io.PrintWriter;
 import java.io.IOException;

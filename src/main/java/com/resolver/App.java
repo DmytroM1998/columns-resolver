@@ -1,4 +1,4 @@
-package com.columns3;
+package com.resolver;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -12,11 +12,11 @@ import java.util.Scanner;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.columns3.logic.Stack;
-import com.columns3.output.HtmlReportGenerator;
-import com.columns3.solver.Solver;
-import com.columns3.solver.State;
-import com.columns3.utils.FilenameProcessor;
+import com.resolver.logic.Stack;
+import com.resolver.output.HtmlReportGenerator;
+import com.resolver.solver.Solver;
+import com.resolver.solver.State;
+import com.resolver.utils.FilenameProcessor;
 
 public class App {
     private static final String INPUT_DIR = "src/main/resources/inputs";

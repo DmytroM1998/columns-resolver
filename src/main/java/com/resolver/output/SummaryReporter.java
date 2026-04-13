@@ -1,6 +1,6 @@
-package com.columns3.output;
+package com.resolver.output;
 
-import com.columns3.solver.State;
+import com.resolver.solver.State;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

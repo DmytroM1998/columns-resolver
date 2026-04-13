@@ -1,9 +1,9 @@
-package com.columns3.solver;
+package com.resolver.solver;
 
-import com.columns3.exception.StackInsertionException;
-import com.columns3.logic.GameField;
-import com.columns3.logic.PlacementResult;
-import com.columns3.logic.Stack;
+import com.resolver.exception.StackInsertionException;
+import com.resolver.logic.GameField;
+import com.resolver.logic.PlacementResult;
+import com.resolver.logic.Stack;
 import java.util.ArrayList;
 import java.util.List;
 

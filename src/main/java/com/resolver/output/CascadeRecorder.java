@@ -1,7 +1,7 @@
-package com.columns3.output;
+package com.resolver.output;
 
-import com.columns3.logic.Point;
-import com.columns3.logic.Block;
+import com.resolver.logic.Point;
+import com.resolver.logic.Block;
 
 import java.util.List;
 import java.util.Set;

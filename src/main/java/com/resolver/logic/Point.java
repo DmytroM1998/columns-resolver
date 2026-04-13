@@ -1,3 +1,3 @@
-package com.columns3.logic;
+package com.resolver.logic;
 
 public record Point(int col, int row) {}

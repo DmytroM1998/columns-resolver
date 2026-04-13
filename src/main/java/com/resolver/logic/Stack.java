@@ -1,4 +1,4 @@
-package com.columns3.logic;
+package com.resolver.logic;
 
 public class Stack {
     private final Block[] blocks;

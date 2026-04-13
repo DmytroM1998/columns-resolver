@@ -1,4 +1,4 @@
-package com.columns3.evaluation;
+package com.resolver.evaluation;
 
 import java.io.IOException;
 import java.nio.file.Files;

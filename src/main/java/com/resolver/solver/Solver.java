@@ -1,4 +1,4 @@
-package com.columns3.solver;
+package com.resolver.solver;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -8,9 +8,9 @@ import java.util.PriorityQueue;
 import java.util.Properties;
 import java.util.Set;
 
-import com.columns3.logic.Block;
-import com.columns3.logic.GameField;
-import com.columns3.logic.Stack;
+import com.resolver.logic.Block;
+import com.resolver.logic.GameField;
+import com.resolver.logic.Stack;
 
 public class Solver {
   // Default heuristic coefficients and limits

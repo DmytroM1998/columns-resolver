@@ -1,8 +1,8 @@
-package com.columns3.logic;
+package com.resolver.logic;
 
 import org.junit.jupiter.api.Test;
 
-import com.columns3.exception.StackInsertionException;
+import com.resolver.exception.StackInsertionException;
 
 import static org.junit.jupiter.api.Assertions.*;
 

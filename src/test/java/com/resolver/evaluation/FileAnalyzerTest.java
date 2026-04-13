@@ -1,4 +1,4 @@
-package com.columns3.evaluation;
+package com.resolver.evaluation;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

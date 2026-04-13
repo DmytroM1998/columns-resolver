@@ -1,11 +1,11 @@
-package com.columns3.utils;
+package com.resolver.utils;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.columns3.solver.State;
+import com.resolver.solver.State;
 
 public class FilenameProcessor {
     private static final Pattern DIGIT_PATTERN = Pattern.compile("(\\d+)(?=\\.[^.]+$|$)");

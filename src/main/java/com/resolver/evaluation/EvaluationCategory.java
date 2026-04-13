@@ -1,4 +1,4 @@
-package com.columns3.evaluation;
+package com.resolver.evaluation;
 
 public enum EvaluationCategory {
     MEH("evaluation/meh"),

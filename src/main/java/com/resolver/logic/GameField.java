@@ -1,4 +1,4 @@
-package com.columns3.logic;
+package com.resolver.logic;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -6,8 +6,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.columns3.exception.StackInsertionException;
-import com.columns3.output.CascadeRecorder;
+import com.resolver.exception.StackInsertionException;
+import com.resolver.output.CascadeRecorder;
 
 public class GameField {
     public static final int INGAME_ACTION_DURATION_SCANNING = 6;
