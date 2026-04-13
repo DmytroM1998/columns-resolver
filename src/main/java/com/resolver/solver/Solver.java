@@ -5,85 +5,41 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.PriorityQueue;
-import java.util.Properties;
 import java.util.Set;
 
+import com.resolver.config.ConfigManager;
 import com.resolver.logic.Block;
 import com.resolver.logic.GameField;
 import com.resolver.logic.Stack;
 
 public class Solver {
+  private static final int BEAM_WIDTH = ConfigManager.getInt("solver.beam.width", 100000);
   // Default heuristic coefficients and limits
-  private static double REWARD_COLLECTED_POINTS = 1000.0;
-  private static double REWARD_CARRY_POINTS = 10.0;
-  private static double REWARD_POTENTIAL_MATCHES = 50.0;
-  private static int DANGER_ZONE_HEIGHT = 11;
-  private static double PENALTY_DANGER_ZONE = 2000.0;
-  private static double PENALTY_MAX_HEIGHT = 2.0;
-  private static double PENALTY_TOTAL_HEIGHT = 1.0;
-  private static double REWARD_MULTI_LINE_COMBO_BASE = 5000.0;
-  private static int MULTI_LINE_COMBO_EXPONENT = 3;
-  private static double PENALTY_TOTAL_FRAMES = 10.0;
-  private static double PENALTY_SINGLE_DEPTH_MATCH = 200000.0;
-  private static double PENALTY_SINGLE_DEPTH_MULTILINE_MATCH = 200000.0;
-  private static int MAX_BEST_SOLUTIONS = 100;
-  private static int FIRST_COMBO_AT_STEP_MANDATORY = 0;
-  private static double REWARD_FIRST_COMBO_AT_STEP = 50000.0;
+  private static final double REWARD_COLLECTED_POINTS = ConfigManager.getDouble("solver.reward.collected.points", 1000.0);
+  private static final double REWARD_CARRY_POINTS = ConfigManager.getDouble("solver.reward.carry.points", 10.0);
+  private static final double REWARD_POTENTIAL_MATCHES = ConfigManager.getDouble("solver.reward.potential.matches", 50.0);
+  private static final int DANGER_ZONE_HEIGHT = ConfigManager.getInt("solver.danger.zone.height", 11);
+  private static final double PENALTY_DANGER_ZONE = ConfigManager.getDouble("solver.penalty.danger.zone", 2000.0);
+  private static final double PENALTY_MAX_HEIGHT = ConfigManager.getDouble("solver.penalty.max.height", 2.0);
+  private static final double PENALTY_TOTAL_HEIGHT = ConfigManager.getDouble("solver.penalty.total.height", 1.0);
+  private static final double REWARD_MULTI_LINE_COMBO_BASE = ConfigManager.getDouble("solver.reward.multi.line.combo.base", 5000.0);
+  private static final int MULTI_LINE_COMBO_EXPONENT = ConfigManager.getInt("solver.multi.line.combo.exponent", 3);
+  private static final double PENALTY_TOTAL_FRAMES = ConfigManager.getDouble("solver.penalty.total.frames", 10.0);
+  private static final double PENALTY_SINGLE_DEPTH_MATCH = ConfigManager.getDouble("solver.penalty.single.depth.match", 200000.0);
+  private static final double PENALTY_SINGLE_DEPTH_MULTILINE_MATCH = ConfigManager.getDouble("solver.penalty.single.depth.multiline.match", 200000.0);
+  private static final int MAX_BEST_SOLUTIONS = ConfigManager.getInt("app.max.best.solutions", 100);
+  private static final int FIRST_COMBO_AT_STEP_MANDATORY = ConfigManager.getInt("app.inputs.first.combo.at.step.required", 0);
+  private static final double REWARD_FIRST_COMBO_AT_STEP = ConfigManager.getDouble("solver.reward.first.combo.at.step", 50000.0);
 
   private static final int MAX_SWAPS_EXCLUSIVE = 3;
 
-  static {
-    try (java.io.InputStream is = Solver.class.getResourceAsStream("/columns3_config.properties")) {
-      if (is != null) {
-        Properties props = new Properties();
-        props.load(is);
-
-        REWARD_COLLECTED_POINTS = Double.parseDouble(
-            props.getProperty("solver.reward.collected.points", String.valueOf(REWARD_COLLECTED_POINTS)));
-        REWARD_CARRY_POINTS = Double.parseDouble(
-            props.getProperty("solver.reward.carry.points", String.valueOf(REWARD_CARRY_POINTS)));
-        REWARD_POTENTIAL_MATCHES = Double.parseDouble(
-            props.getProperty("solver.reward.potential.matches", String.valueOf(REWARD_POTENTIAL_MATCHES)));
-        DANGER_ZONE_HEIGHT = Integer.parseInt(
-            props.getProperty("solver.danger.zone.height", String.valueOf(DANGER_ZONE_HEIGHT)));
-        PENALTY_DANGER_ZONE = Double.parseDouble(
-            props.getProperty("solver.penalty.danger.zone", String.valueOf(PENALTY_DANGER_ZONE)));
-        PENALTY_MAX_HEIGHT = Double.parseDouble(
-            props.getProperty("solver.penalty.max.height", String.valueOf(PENALTY_MAX_HEIGHT)));
-        PENALTY_TOTAL_HEIGHT = Double.parseDouble(
-            props.getProperty("solver.penalty.total.height", String.valueOf(PENALTY_TOTAL_HEIGHT)));
-        REWARD_MULTI_LINE_COMBO_BASE = Double.parseDouble(
-            props.getProperty("solver.reward.multi.line.combo.base", String.valueOf(REWARD_MULTI_LINE_COMBO_BASE)));
-        MULTI_LINE_COMBO_EXPONENT = Integer.parseInt(
-            props.getProperty("solver.multi.line.combo.exponent", String.valueOf(MULTI_LINE_COMBO_EXPONENT)));
-        PENALTY_TOTAL_FRAMES = Double.parseDouble(
-            props.getProperty("solver.penalty.total.frames", String.valueOf(PENALTY_TOTAL_FRAMES)));
-        PENALTY_SINGLE_DEPTH_MATCH = Double.parseDouble(
-            props.getProperty("solver.penalty.single.depth.match", String.valueOf(PENALTY_SINGLE_DEPTH_MATCH)));
-        PENALTY_SINGLE_DEPTH_MULTILINE_MATCH = Double.parseDouble(
-            props.getProperty("solver.penalty.single.depth.multiline.match",
-                String.valueOf(PENALTY_SINGLE_DEPTH_MULTILINE_MATCH)));
-        MAX_BEST_SOLUTIONS = Integer.parseInt(
-            props.getProperty("app.max.best.solutions", String.valueOf(MAX_BEST_SOLUTIONS)));
-        FIRST_COMBO_AT_STEP_MANDATORY = Integer.parseInt(
-            props.getProperty("app.inputs.first.combo.at.step.required",
-                String.valueOf(FIRST_COMBO_AT_STEP_MANDATORY)));
-        REWARD_FIRST_COMBO_AT_STEP = Double.parseDouble(
-            props.getProperty("solver.reward.first.combo.at.step", String.valueOf(REWARD_FIRST_COMBO_AT_STEP)));
-      }
-    } catch (Exception e) {
-      System.err.println("Failed to load the config file, using fallback defaults. Error: " + e.getMessage());
-    }
-  }
 
   private final List<Stack> sequence;
-  private final int beamWidth;
   private volatile boolean interrupted = false;
   private final List<State> bestSolutions = new ArrayList<>();
 
-  public Solver(List<Stack> sequence, int beamWidth) {
+  public Solver(List<Stack> sequence) {
     this.sequence = sequence;
-    this.beamWidth = beamWidth;
   }
 
   public void interrupt() {
@@ -102,8 +58,8 @@ public class Solver {
    * Executes the Beam Search algorithm to find the optimal sequence of moves.
    * Uses a bounded min-heap to limit memory usage: instead of materializing all
    * child states, each child competes for a slot in a fixed-size priority queue
-   * of {@code beamWidth} entries. This keeps peak memory proportional to
-   * {@code beamWidth} rather than {@code beamWidth × children-per-parent}.
+   * of {@code BEAM_WIDTH} entries. This keeps peak memory proportional to
+   * {@code BEAM_WIDTH} rather than {@code BEAM_WIDTH × children-per-parent}.
    * Updates the {@code bestSolutions} list with the top-scoring unique move
    * histories.
    */
@@ -155,7 +111,7 @@ public class Solver {
   }
 
   private void offerToHeap(PriorityQueue<ScoredState> heap, ScoredState scored) {
-    if (heap.size() < beamWidth) {
+    if (heap.size() < BEAM_WIDTH) {
       heap.offer(scored);
     } else if (scored.score() > heap.peek().score()) {
       heap.poll();

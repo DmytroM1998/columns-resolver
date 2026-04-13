@@ -15,14 +15,14 @@ public class HtmlReportGenerator {
 
     public static void generateReport(List<State> bestSolutions, String filepath) {
         try (PrintWriter out = new PrintWriter(filepath)) {
-            out.println("<html><head><title>Columns 3 Solutions</title>"
+            out.println("<html><head><title>Columns Solutions</title>"
                     + "<style>body{font-family:sans-serif;}"
                     + "table{border-collapse:collapse;}th,td{padding:5px;border:1px solid #ccc;}"
                     + "details{margin-bottom:4px;}summary{cursor:pointer;font-weight:bold;}"
                     + "</style>"
                     + "<script>function toggleAll(){var d=document.querySelectorAll('details.move');var expand=!d[0]||!d[0].open;d.forEach(function(el){el.open=expand;});}</script>"
                     + "</head><body>");
-            out.println("<h1>Columns 3 Best Solutions</h1>");
+            out.println("<h1>Columns Best Solutions</h1>");
 
             printBestSolutionsTable(bestSolutions, out);
             out.println("<button onclick='toggleAll()'>Toggle All Steps</button>");
@@ -114,7 +114,7 @@ public class HtmlReportGenerator {
         int moveFrames = result.frames();
 
         String summary = String.format("Stack: %s, Swaps: %d, Column: %d",
-            m.originalStack(), m.swaps(), m.col());
+                m.originalStack(), m.swaps(), m.col());
 
         if (!comboParts.isEmpty() && comboScore > 0) {
             summary += ", Combo: " + String.join(" + ", comboParts) + " = " + comboScore;

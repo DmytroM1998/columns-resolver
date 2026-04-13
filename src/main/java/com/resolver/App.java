@@ -1,17 +1,15 @@
 package com.resolver;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Properties;
 import java.util.Scanner;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.resolver.config.ConfigManager;
 import com.resolver.logic.Stack;
 import com.resolver.output.HtmlReportGenerator;
 import com.resolver.solver.Solver;
@@ -21,22 +19,16 @@ import com.resolver.utils.FilenameProcessor;
 public class App {
     private static final String INPUT_DIR = "src/main/resources/inputs";
     // private static final String SUMMARY_FILE = "summary_report.txt";
-    private static final String CONFIG_FILE = "src/main/resources/columns3_config.properties";
-    private static final String CONFIG_KEY_MANDATORY_SIZE = "app.inputs.stack.sequence.size.mandatory";
-
-    private static int SOLVER_BEAM_WIDTH = 100000;
-
+    
     private static volatile boolean interrupted = false;
     private static volatile Solver currentSolver = null;
     // private static final SummaryReporter summaryReporter = new SummaryReporter();
     private static final Set<String> processedFiles = ConcurrentHashMap.newKeySet();
-    private static int mandatoryStackCount = 0;
+    private static final int mandatoryStackCount = ConfigManager.getInt("app.inputs.stack.sequence.size.mandatory", 0);
 
     private static volatile boolean finished = false;
 
     public static void main(String[] args) {
-        loadConfig();
-
         File inputFolder = new File(INPUT_DIR);
         File[] columns3_stackFiles = inputFolder.listFiles((dir, name) -> name.endsWith(".txt"));
 
@@ -80,22 +72,6 @@ public class App {
         }
     }
 
-    private static void loadConfig() {
-        Properties props = new Properties();
-        try (InputStream inputStream = new FileInputStream(CONFIG_FILE)) {
-            props.load(inputStream);
-            String value = props.getProperty(CONFIG_KEY_MANDATORY_SIZE);
-            if (value != null) {
-                mandatoryStackCount = Integer.parseInt(value.trim());
-            }
-            String beamWidth = props.getProperty("app.solver.beam.width");
-            if (beamWidth != null) {
-                SOLVER_BEAM_WIDTH = Integer.parseInt(beamWidth.trim());
-            }
-        } catch (Exception e) {
-            System.err.println("Failed to load config: " + e.getMessage());
-        }
-    }
 
     private static void processFile(File file) {
         List<Stack> sequence = new ArrayList<>();
@@ -129,7 +105,7 @@ public class App {
         }
 
         System.out.printf("%n--- Processing %s (%d stacks) ---%n", file.getName(), sequence.size());
-        currentSolver = new Solver(sequence, SOLVER_BEAM_WIDTH);
+        currentSolver = new Solver(sequence);
 
         long start = System.currentTimeMillis();
         currentSolver.solve();

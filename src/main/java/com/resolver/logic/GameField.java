@@ -6,8 +6,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.resolver.config.ConfigManager;
 import com.resolver.exception.StackInsertionException;
 import com.resolver.output.CascadeRecorder;
+import com.resolver.solver.State;
 
 public class GameField {
     public static final int INGAME_ACTION_DURATION_SCANNING = 6;
@@ -19,14 +21,12 @@ public class GameField {
     public static final int INGAME_ACTION_DURATION_NEXT_STACK_PREPARATION = 26;
     public static final int INGAME_ACTION_DURATION_VERT_TRAVEL_PER_ROW = 2;
     public static final int INGAME_ACTION_DURATION_HORIZ_SHIFT = 1;
-
-    private static final int MAX_POINTS_TO_CARRY = 30;
-    public static final int STACK_STARTING_COL_POS = 2;
+    
+    public static final int STACK_STARTING_COL_POS = ConfigManager.getInt("field.stack.starting.column.pos", 2);
     public static final int ROWS = 13;
     public static final int TOTAL_ROWS = 15;
-    private static final int INVISIBLE_ROWS = TOTAL_ROWS - ROWS;
     public static final int COLS = 6;
-    
+
     private final Block[][] grid;
     private CascadeRecorder recorder;
 
@@ -110,7 +110,7 @@ public class GameField {
     }
 
     private void placeStackBlocks(int col, int highestEmpty, Stack stack) {
-        grid[col][highestEmpty] = stack.get(0);     // bot
+        grid[col][highestEmpty] = stack.get(0); // bot
         grid[col][highestEmpty + 1] = stack.get(1); // mid
         grid[col][highestEmpty + 2] = stack.get(2); // top
     }
@@ -157,7 +157,7 @@ public class GameField {
                 recorder.record(grid, matchedLines, stepBaseScore, comboDepth);
             }
 
-            comboScore = Math.min(MAX_POINTS_TO_CARRY, comboScore + stepBaseScore);
+            comboScore = Math.min(State.MAX_POINTS_TO_CARRY, comboScore + stepBaseScore);
 
             removeBlocksAndApplyGravity(blocksToRemove);
             comboDepth++;

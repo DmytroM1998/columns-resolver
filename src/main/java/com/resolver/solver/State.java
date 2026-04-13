@@ -1,14 +1,16 @@
 package com.resolver.solver;
 
+import com.resolver.config.ConfigManager;
 import com.resolver.exception.StackInsertionException;
 import com.resolver.logic.GameField;
 import com.resolver.logic.PlacementResult;
 import com.resolver.logic.Stack;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class State implements Comparable<State> {
-    public static final int MAX_POINTS_TO_CARRY = 30; // prohibited to change!
+    public static int MAX_POINTS_TO_CARRY = ConfigManager.getInt("state.max.carry.points", 30);
     public final GameField field;
     public final int carryPoints;
     public final List<Move> moves;

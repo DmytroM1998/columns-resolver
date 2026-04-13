@@ -1,5 +1,6 @@
 package com.resolver.logic;
 
+import com.resolver.solver.State;
 import org.junit.jupiter.api.Test;
 
 import com.resolver.exception.StackInsertionException;
@@ -86,7 +87,7 @@ public class GameFieldTest {
         // Drops B in Col 1 to row 2, making BBB.
         // Scan 3: YYY and BBB match vertically. Depth=3. Score for each = 3 + 4*2 = 11.
         // Sum=22. Total=32 -> capped at 30.
-        assertEquals(30, res.score());
+        assertEquals(State.MAX_POINTS_TO_CARRY, res.score());
     }
 
     @Test
@@ -196,7 +197,7 @@ public class GameFieldTest {
 
         // 6. Stack: YPY, Swaps: 0, Column: 4, ComboScore: 30
         PlacementResult res6 = field.insertStack(4, Stack.fromString("YPY").swap(0));
-        assertEquals(30, res6.score());
+        assertEquals(State.MAX_POINTS_TO_CARRY, res6.score());
 
         // 7. Stack: YBG, Swaps: 2, Column: 4
         field.insertStack(4, Stack.fromString("YBG").swap(2));
@@ -218,7 +219,7 @@ public class GameFieldTest {
 
         // 14. Stack: OBG, Swaps: 1, Column: 4, ComboScore: 30
         PlacementResult res14 = field.insertStack(4, Stack.fromString("OBG").swap(1));
-        assertEquals(30, res14.score());
+        assertEquals(State.MAX_POINTS_TO_CARRY, res14.score());
     }
 
     /**
