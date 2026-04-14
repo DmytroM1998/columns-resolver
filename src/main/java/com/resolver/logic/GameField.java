@@ -27,6 +27,11 @@ public class GameField {
     public static final int TOTAL_ROWS = 15;
     public static final int COLS = 6;
 
+    private static final int STAR_JEWEL_SCORE = 30;
+    private static final int STAR_BOTTOM_BONUS = 10000;
+
+    private record StarResult(int score, int clearedJewels) {}
+
     private final Block[][] grid;
     private CascadeRecorder recorder;
 
@@ -67,12 +72,21 @@ public class GameField {
 
         placeStackBlocks(col, highestEmpty, stack);
 
+        StarResult starResult;
+        if (stack.isStarStack()) {
+            starResult = resolveNewStarStack(highestEmpty);
+        } else {
+            starResult = resolveDeferredStarBlocks();
+        }
+
         PlacementResult comboRes = resolveCombos();
         validateInvisibleRowsEmpty();
 
+        int totalScore = starResult.score() + comboRes.score();
+        int totalClearedJewels = starResult.clearedJewels() + comboRes.clearedJewels();
         int totalFrames = calculateTravelFrames(col, highestEmpty) + comboRes.frames();
-        return new PlacementResult(comboRes.score(), totalFrames,
-                comboRes.multiLineComboStepCount(), comboRes.comboSteps(), comboRes.clearedJewels());
+        return new PlacementResult(totalScore, totalFrames,
+                comboRes.multiLineComboStepCount(), comboRes.comboSteps(), totalClearedJewels);
     }
 
     private void validateStartingColumn() {
@@ -121,6 +135,136 @@ public class GameField {
                 if (grid[c][r] != Block.EMPTY) {
                     throw new StackInsertionException(
                             "Insertion invalid - blocks remain in invisible rows after combo resolution");
+                }
+            }
+        }
+    }
+
+    // ── Star stack mechanics ──────────────────────────────────────────────
+
+    /**
+     * Handles a freshly placed star stack (XXX).
+     *
+     * If the stack lands on an empty column (touches the field bottom), all X blocks
+     * are removed and a flat {@value #STAR_BOTTOM_BONUS} bonus is awarded.
+     *
+     * Otherwise, the stack touches a jewel below — all jewels of that color are
+     * cleared from the visible field (30 points each), and all visible X blocks are
+     * removed. Gravity is applied, which may pull X blocks from invisible rows into
+     * the visible area. Those fallen X blocks remain inert for the remainder of this
+     * combo chain and are handled by {@link #resolveDeferredStarBlocks()} on the
+     * next stack placement.
+     */
+    private StarResult resolveNewStarStack(int highestEmpty) {
+        if (highestEmpty == 0) {
+            removeAllVisibleXBlocks();
+            return new StarResult(STAR_BOTTOM_BONUS, 0);
+        }
+        return resolveStarColorClearing();
+    }
+
+    /**
+     * Handles the "deferred star mechanic" — the weird moment where X blocks that
+     * fell from invisible rows during a previous star stack's combo remain on the
+     * field as inert blocks.
+     *
+     * When the NEXT stack is placed (always a regular, non-star stack), any X block
+     * sitting on top of a jewel activates: all jewels of the touched color(s) are
+     * cleared (30 points each), and all visible X blocks are removed. After this,
+     * regular combo resolution proceeds normally starting at depth 1.
+     *
+     * This method is only called for non-star stacks. A star stack always uses
+     * {@link #resolveNewStarStack(int)} instead, which implicitly clears any
+     * leftover X blocks as part of its own mechanic.
+     */
+    private StarResult resolveDeferredStarBlocks() {
+        return resolveStarColorClearing();
+    }
+
+    /**
+     * Shared star resolution logic used by both {@link #resolveNewStarStack(int)}
+     * and {@link #resolveDeferredStarBlocks()}.
+     *
+     * Finds all X blocks in the visible area that sit directly on top of a jewel,
+     * collects the unique jewel colors being touched, then removes all jewels of
+     * those colors and all visible X blocks from the field. Gravity is applied
+     * afterwards.
+     *
+     * @return star score (30 per cleared jewel) and the number of cleared jewels
+     */
+    private StarResult resolveStarColorClearing() {
+        Set<Block> targetColors = findStarTargetColors();
+        if (targetColors.isEmpty()) {
+            return new StarResult(0, 0);
+        }
+
+        int clearedJewels = collectStarRemovalSetAndRemove(targetColors);
+        return new StarResult(clearedJewels * STAR_JEWEL_SCORE, clearedJewels);
+    }
+
+    /**
+     * Scans the visible field for X blocks that have a jewel (non-EMPTY, non-X)
+     * directly below them. Returns the set of unique jewel colors being touched.
+     */
+    private Set<Block> findStarTargetColors() {
+        Set<Block> colors = new HashSet<>();
+        for (int c = 0; c < COLS; c++) {
+            for (int r = 1; r < ROWS_VISIBLE_AREA; r++) {
+                if (grid[c][r] == Block.X) {
+                    Block below = grid[c][r - 1];
+                    if (below != Block.EMPTY && below != Block.X) {
+                        colors.add(below);
+                    }
+                }
+            }
+        }
+        return colors;
+    }
+
+    /**
+     * Builds the removal set (all jewels of the given colors + all visible X blocks),
+     * records the state for report generation, then removes them from the field
+     * and applies gravity.
+     *
+     * @return the number of cleared jewels (X blocks are excluded from this count)
+     */
+    private int collectStarRemovalSetAndRemove(Set<Block> targetColors) {
+        Set<Point> jewelPositions = new HashSet<>();
+        Set<Point> xPositions = new HashSet<>();
+
+        for (int c = 0; c < COLS; c++) {
+            for (int r = 0; r < ROWS_VISIBLE_AREA; r++) {
+                Block block = grid[c][r];
+                if (block == Block.X) {
+                    xPositions.add(new Point(c, r));
+                } else if (targetColors.contains(block)) {
+                    jewelPositions.add(new Point(c, r));
+                }
+            }
+        }
+
+        int clearedJewels = jewelPositions.size();
+        int starScore = clearedJewels * STAR_JEWEL_SCORE;
+
+        if (recorder != null) {
+            recorder.record(grid, List.of(jewelPositions, xPositions), starScore, 0);
+        }
+
+        Set<Point> toRemove = new HashSet<>(jewelPositions);
+        toRemove.addAll(xPositions);
+        removeBlocksAndApplyGravity(toRemove);
+        return clearedJewels;
+    }
+
+    /**
+     * Removes all X blocks from the visible area (rows 0 to {@value #ROWS_VISIBLE_AREA}-1).
+     * Used by the star bottom-touch mechanic where no color clearing is needed.
+     */
+    private void removeAllVisibleXBlocks() {
+        for (int c = 0; c < COLS; c++) {
+            for (int r = 0; r < ROWS_VISIBLE_AREA; r++) {
+                if (grid[c][r] == Block.X) {
+                    grid[c][r] = Block.EMPTY;
                 }
             }
         }
@@ -202,7 +346,7 @@ public class GameField {
             for (int x = 0; x < COLS; x++) {
                 for (int y = 0; y < ROWS_VISIBLE_AREA; y++) {
                     Block color = grid[x][y];
-                    if (color == Block.EMPTY)
+                    if (color == Block.EMPTY || color == Block.X)
                         continue;
 
                     int px = x - dx;

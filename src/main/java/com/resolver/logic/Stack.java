@@ -36,6 +36,10 @@ public class Stack {
     public Block getMid() { return blocks[1]; }
     public Block getTop() { return blocks[2]; }
 
+    public boolean isStarStack() {
+        return blocks[0] == Block.X && blocks[1] == Block.X && blocks[2] == Block.X;
+    }
+
     public Block get(int i) { return blocks[i]; }
 
     @Override

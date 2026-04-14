@@ -219,7 +219,7 @@ public class Solver {
       for (int x = 0; x < GameField.COLS; x++) {
         for (int y = 0; y < GameField.ROWS_VISIBLE_AREA; y++) {
           Block color = f.getBlock(x, y);
-          if (color == Block.EMPTY) {
+          if (color == Block.EMPTY || color == Block.X) {
             continue;
           }
 

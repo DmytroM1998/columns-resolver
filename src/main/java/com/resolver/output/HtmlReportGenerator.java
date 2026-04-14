@@ -69,7 +69,11 @@ public class HtmlReportGenerator {
         StringBuilder cascadeHtml = new StringBuilder();
 
         replayField.setRecorder((gridBeforeGravity, matchedLines, stepScore, comboDepth) -> {
-            if (matchedLines.size() == 1) {
+            if (comboDepth == 0) {
+                // Star mechanic: first set = jewels, second set = X blocks
+                int starJewelCount = matchedLines.getFirst().size();
+                comboParts.add("X" + starJewelCount);
+            } else if (matchedLines.size() == 1) {
                 comboParts.add(String.valueOf(matchedLines.getFirst().size()));
             } else if (matchedLines.size() > 1) {
                 StringBuilder part = new StringBuilder("(");
@@ -83,8 +87,12 @@ public class HtmlReportGenerator {
                 comboParts.add(part.toString());
             }
 
-            cascadeHtml.append("<h4>Cascade Depth ").append(comboDepth)
-                    .append(" (Score gained: ").append(stepScore).append(")</h4>");
+            if (comboDepth == 0) {
+                cascadeHtml.append("<h4>Star Mechanic (Score gained: ").append(stepScore).append(")</h4>");
+            } else {
+                cascadeHtml.append("<h4>Cascade Depth ").append(comboDepth)
+                        .append(" (Score gained: ").append(stepScore).append(")</h4>");
+            }
             cascadeHtml.append("<pre>");
             for (int row = GameField.ROWS_VISIBLE_AREA - 1; row >= 0; row--) {
                 for (int col = 0; col < GameField.COLS; col++) {
