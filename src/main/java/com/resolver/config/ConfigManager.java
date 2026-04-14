@@ -78,4 +78,12 @@ public class ConfigManager {
             return defaultValue;
         }
     }
+
+    public static Properties getProperties() {
+        return properties;
+    }
+
+    public static String getConfigFileName() {
+        return CONFIG_FILE;
+    }
 }

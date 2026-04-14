@@ -1,5 +1,6 @@
 package com.resolver.output;
 
+import com.resolver.config.ConfigManager;
 import com.resolver.solver.State;
 import com.resolver.logic.GameField;
 import com.resolver.logic.Point;
@@ -9,7 +10,9 @@ import java.io.PrintWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 import java.util.Set;
+import java.util.TreeMap;
 
 public class HtmlReportGenerator {
 
@@ -27,6 +30,7 @@ public class HtmlReportGenerator {
             printBestSolutionsTable(bestSolutions, out);
             out.println("<button onclick='toggleAll()'>Toggle All Steps</button>");
 
+            printConfigSection(out);
             printSolutionsWithDetails(bestSolutions, out);
 
             out.println("</body></html>");
@@ -37,13 +41,26 @@ public class HtmlReportGenerator {
 
     private static void printBestSolutionsTable(List<State> bestSolutions, PrintWriter out) {
         out.println("<table>");
-        out.println("<tr><th>ID</th><th>Stacks Used</th><th>Total Points</th><th>Total Frames</th></tr>");
+        out.println("<tr><th>ID</th><th>Total Points</th><th>Total Jewels</th><th>Total Frames</th></tr>");
         for (int i = 0; i < bestSolutions.size(); i++) {
             State s = bestSolutions.get(i);
             out.printf("<tr><td>Solution %d</td><td>%d</td><td>%d</td><td>%d</td></tr>%n",
-                    (i + 1), s.moves.size(), s.totalCollectedPoints, s.totalFrames);
+                    (i + 1), s.totalCollectedPoints, s.totalCollectedJewels, s.totalFrames);
         }
         out.println("</table>");
+    }
+
+    private static void printConfigSection(PrintWriter out) {
+        String filename = ConfigManager.getConfigFileName();
+        Properties props = ConfigManager.getProperties();
+
+        out.println("<details>");
+        out.printf("<summary>Config used: %s</summary>%n", filename);
+        out.println("<pre>");
+        new TreeMap<>(props).forEach((key, value) ->
+                out.printf("%s=%s%n", key, value));
+        out.println("</pre>");
+        out.println("</details>");
     }
 
     private static void printSolutionsWithDetails(List<State> bestSolutions, PrintWriter out) {
