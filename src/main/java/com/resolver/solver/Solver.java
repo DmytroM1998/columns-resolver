@@ -18,6 +18,7 @@ public class Solver {
   private static final double REWARD_COLLECTED_POINTS = ConfigManager.getDouble("solver.reward.collected.points",
       1000.0);
   private static final double REWARD_COLLECTED_JEWELS = ConfigManager.getDouble("solver.reward.collected.jewels", 50.0);
+  private static final double REWARD_XXX_GROUND_PLACEMENT = ConfigManager.getDouble("solver.reward.xxx.ground.placement", 0.0);
   private static final double REWARD_CARRY_POINTS = ConfigManager.getDouble("solver.reward.carry.points", 10.0);
   private static final double REWARD_POTENTIAL_MATCHES = ConfigManager.getDouble("solver.reward.potential.matches",
       50.0);
@@ -162,6 +163,7 @@ public class Solver {
   private double heuristic(State state) {
     double score = state.totalCollectedPoints * REWARD_COLLECTED_POINTS + state.carryPoints * REWARD_CARRY_POINTS;
     score += state.totalCollectedJewels * REWARD_COLLECTED_JEWELS;
+    score += state.xxxGroundPlacements * REWARD_XXX_GROUND_PLACEMENT;
 
     int maxHeight = 0;
     int totalHeight = 0;

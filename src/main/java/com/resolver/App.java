@@ -24,7 +24,7 @@ public class App {
     private static volatile Solver currentSolver = null;
     // private static final SummaryReporter summaryReporter = new SummaryReporter();
     private static final Set<String> processedFiles = ConcurrentHashMap.newKeySet();
-    private static final int mandatoryStackCount = ConfigManager.getInt("app.inputs.stack.sequence.size.mandatory", 0);
+    private static final int mandatoryStackCount = ConfigManager.getInt("app.inputs.stack.sequence.limit", 0);
 
     private static volatile boolean finished = false;
 
