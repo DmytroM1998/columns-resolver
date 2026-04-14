@@ -5,11 +5,11 @@ import java.util.Properties;
 
 /**
  * Centralized configuration manager that loads and caches properties from
- * columns3_config.properties. All other classes should retrieve configuration
+ * columns*_config.properties. All other classes should retrieve configuration
  * values through this manager instead of loading properties independently.
  */
 public class ConfigManager {
-    private static final String CONFIG_FILE = "/columns3_config.properties";
+    private static final String CONFIG_FILE = "/columns1_config.properties";
     private static final Properties properties = new Properties();
 
     static {
@@ -79,4 +79,3 @@ public class ConfigManager {
         }
     }
 }
-
