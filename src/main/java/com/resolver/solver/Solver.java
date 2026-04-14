@@ -15,25 +15,31 @@ import com.resolver.logic.Stack;
 public class Solver {
   private static final int BEAM_WIDTH = ConfigManager.getInt("solver.beam.width", 100000);
   // Default heuristic coefficients and limits
-  private static final double REWARD_COLLECTED_POINTS = ConfigManager.getDouble("solver.reward.collected.points", 1000.0);
+  private static final double REWARD_COLLECTED_POINTS = ConfigManager.getDouble("solver.reward.collected.points",
+      1000.0);
   private static final double REWARD_COLLECTED_JEWELS = ConfigManager.getDouble("solver.reward.collected.jewels", 50.0);
   private static final double REWARD_CARRY_POINTS = ConfigManager.getDouble("solver.reward.carry.points", 10.0);
-  private static final double REWARD_POTENTIAL_MATCHES = ConfigManager.getDouble("solver.reward.potential.matches", 50.0);
+  private static final double REWARD_POTENTIAL_MATCHES = ConfigManager.getDouble("solver.reward.potential.matches",
+      50.0);
   private static final int DANGER_ZONE_HEIGHT = ConfigManager.getInt("solver.danger.zone.height", 11);
   private static final double PENALTY_DANGER_ZONE = ConfigManager.getDouble("solver.penalty.danger.zone", 2000.0);
   private static final double PENALTY_MAX_HEIGHT = ConfigManager.getDouble("solver.penalty.max.height", 2.0);
   private static final double PENALTY_TOTAL_HEIGHT = ConfigManager.getDouble("solver.penalty.total.height", 1.0);
-  private static final double REWARD_MULTI_LINE_COMBO_BASE = ConfigManager.getDouble("solver.reward.multi.line.combo.base", 5000.0);
+  private static final double REWARD_MULTI_LINE_COMBO_BASE = ConfigManager
+      .getDouble("solver.reward.multi.line.combo.base", 5000.0);
   private static final int MULTI_LINE_COMBO_EXPONENT = ConfigManager.getInt("solver.multi.line.combo.exponent", 3);
   private static final double PENALTY_TOTAL_FRAMES = ConfigManager.getDouble("solver.penalty.total.frames", 10.0);
-  private static final double PENALTY_SINGLE_DEPTH_MATCH = ConfigManager.getDouble("solver.penalty.single.depth.match", 200000.0);
-  private static final double PENALTY_SINGLE_DEPTH_MULTILINE_MATCH = ConfigManager.getDouble("solver.penalty.single.depth.multiline.match", 200000.0);
+  private static final double PENALTY_SINGLE_DEPTH_MATCH = ConfigManager.getDouble("solver.penalty.single.depth.match",
+      200000.0);
+  private static final double PENALTY_SINGLE_DEPTH_MULTILINE_MATCH = ConfigManager
+      .getDouble("solver.penalty.single.depth.multiline.match", 200000.0);
   private static final int MAX_BEST_SOLUTIONS = ConfigManager.getInt("app.max.best.solutions", 100);
-  private static final int FIRST_COMBO_AT_STEP_MANDATORY = ConfigManager.getInt("app.inputs.first.combo.at.step.required", 0);
-  private static final double REWARD_FIRST_COMBO_AT_STEP = ConfigManager.getDouble("solver.reward.first.combo.at.step", 50000.0);
+  private static final int FIRST_COMBO_AT_STEP_MANDATORY = ConfigManager
+      .getInt("app.inputs.first.combo.at.step.required", 0);
+  private static final double REWARD_FIRST_COMBO_AT_STEP = ConfigManager.getDouble("solver.reward.first.combo.at.step",
+      50000.0);
 
   private static final int MAX_SWAPS_EXCLUSIVE = 3;
-
 
   private final List<Stack> sequence;
   private volatile boolean interrupted = false;
@@ -211,7 +217,7 @@ public class Solver {
       int dx = dir[0];
       int dy = dir[1];
       for (int x = 0; x < GameField.COLS; x++) {
-        for (int y = 0; y < GameField.ROWS; y++) {
+        for (int y = 0; y < GameField.ROWS_VISIBLE_AREA; y++) {
           Block color = f.getBlock(x, y);
           if (color == Block.EMPTY) {
             continue;
@@ -243,11 +249,11 @@ public class Solver {
   }
 
   private boolean isWithinGameField(int col, int row) {
-    return col >= 0 && col < GameField.COLS && row >= 0 && row < GameField.ROWS;
+    return col >= 0 && col < GameField.COLS && row >= 0 && row < GameField.ROWS_VISIBLE_AREA;
   }
 
   private int getColHeight(GameField f, int c) {
-    int h = GameField.ROWS - 1;
+    int h = GameField.ROWS_VISIBLE_AREA - 1;
     while (h >= 0 && f.getBlock(c, h) == Block.EMPTY) {
       h--;
     }

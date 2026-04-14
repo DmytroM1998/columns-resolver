@@ -21,9 +21,9 @@ public class GameField {
     public static final int INGAME_ACTION_DURATION_NEXT_STACK_PREPARATION = 26;
     public static final int INGAME_ACTION_DURATION_VERT_TRAVEL_PER_ROW = 2;
     public static final int INGAME_ACTION_DURATION_HORIZ_SHIFT = 1;
-    
+
     public static final int STACK_STARTING_COL_POS = ConfigManager.getInt("field.stack.starting.column.pos", 2);
-    public static final int ROWS = 13;
+    public static final int ROWS_VISIBLE_AREA = 13; // must be lower than TOTAL_ROWS
     public static final int TOTAL_ROWS = 15;
     public static final int COLS = 6;
 
@@ -76,7 +76,7 @@ public class GameField {
     }
 
     private void validateStartingColumn() {
-        if (grid[STACK_STARTING_COL_POS][ROWS - 1] != Block.EMPTY) {
+        if (grid[STACK_STARTING_COL_POS][ROWS_VISIBLE_AREA - 1] != Block.EMPTY) {
             throw new StackInsertionException(
                     String.format("Column %d is fully occupied", STACK_STARTING_COL_POS));
         }
@@ -86,7 +86,7 @@ public class GameField {
         int step = Integer.compare(col, STACK_STARTING_COL_POS);
         if (step != 0) {
             for (int colIndex = STACK_STARTING_COL_POS + step; colIndex != col; colIndex += step) {
-                if (grid[colIndex][ROWS - 2] != Block.EMPTY) {
+                if (grid[colIndex][ROWS_VISIBLE_AREA - 2] != Block.EMPTY) {
                     throw new StackInsertionException(String.format(
                             "Cannot pass through column %d - not enough free rows", colIndex));
                 }
@@ -103,7 +103,7 @@ public class GameField {
     }
 
     private int calculateTravelFrames(int col, int highestEmpty) {
-        int rowsTraveled = Math.max(0, (ROWS - 1) - highestEmpty);
+        int rowsTraveled = Math.max(0, (ROWS_VISIBLE_AREA - 1) - highestEmpty);
         int verticalFrames = rowsTraveled * INGAME_ACTION_DURATION_VERT_TRAVEL_PER_ROW;
         int horizontalFrames = Math.abs(col - STACK_STARTING_COL_POS) * INGAME_ACTION_DURATION_HORIZ_SHIFT;
         return verticalFrames + horizontalFrames + INGAME_ACTION_DURATION_NEXT_STACK_PREPARATION;
@@ -117,7 +117,7 @@ public class GameField {
 
     private void validateInvisibleRowsEmpty() {
         for (int c = 0; c < COLS; c++) {
-            for (int r = ROWS; r < TOTAL_ROWS; r++) {
+            for (int r = ROWS_VISIBLE_AREA; r < TOTAL_ROWS; r++) {
                 if (grid[c][r] != Block.EMPTY) {
                     throw new StackInsertionException(
                             "Insertion invalid - blocks remain in invisible rows after combo resolution");
@@ -200,7 +200,7 @@ public class GameField {
             int dy = dir[1];
 
             for (int x = 0; x < COLS; x++) {
-                for (int y = 0; y < ROWS; y++) {
+                for (int y = 0; y < ROWS_VISIBLE_AREA; y++) {
                     Block color = grid[x][y];
                     if (color == Block.EMPTY)
                         continue;
@@ -238,7 +238,7 @@ public class GameField {
     }
 
     private boolean isVisible(int col, int row) {
-        return col >= 0 && col < COLS && row >= 0 && row < ROWS;
+        return col >= 0 && col < COLS && row >= 0 && row < ROWS_VISIBLE_AREA;
     }
 
     private boolean isValid(int col, int row) {

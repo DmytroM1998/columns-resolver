@@ -86,7 +86,7 @@ public class HtmlReportGenerator {
             cascadeHtml.append("<h4>Cascade Depth ").append(comboDepth)
                     .append(" (Score gained: ").append(stepScore).append(")</h4>");
             cascadeHtml.append("<pre>");
-            for (int row = GameField.ROWS - 1; row >= 0; row--) {
+            for (int row = GameField.ROWS_VISIBLE_AREA - 1; row >= 0; row--) {
                 for (int col = 0; col < GameField.COLS; col++) {
                     boolean isMatched = false;
                     for (Set<Point> line : matchedLines) {
@@ -123,7 +123,7 @@ public class HtmlReportGenerator {
         out.printf("<details class='move'><summary>%s</summary>%n", summary);
 
         cascadeHtml.append("<h4>Final board state:</h4><pre>");
-        for (int row = GameField.ROWS - 1; row >= 0; row--) {
+        for (int row = GameField.ROWS_VISIBLE_AREA - 1; row >= 0; row--) {
             for (int c = 0; c < GameField.COLS; c++) {
                 Block b = replayField.getBlock(c, row);
                 cascadeHtml.append("  ").append(b == Block.EMPTY ? "." : b.name()).append("  ");

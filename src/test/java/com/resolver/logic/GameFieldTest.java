@@ -104,7 +104,7 @@ public class GameFieldTest {
   @Test
   public void putNewStack_startingColumnIsFull_throwsException() {
     GameField field = new GameField();
-    for (int i = 0; i < GameField.ROWS; i++) {
+    for (int i = 0; i < GameField.ROWS_VISIBLE_AREA; i++) {
       field.setBlock(GameField.STACK_STARTING_COL_POS, i, Block.R);
     }
     Stack s = Stack.fromString("BBB");
@@ -117,7 +117,7 @@ public class GameFieldTest {
   public void placeStackToTheRight_pathIsBlocked_throwsException() {
     GameField field = new GameField();
     // Occupy column 3 up to ROWS-1 (meaning it has no free row)
-    for (int i = 0; i <= GameField.ROWS - 1; i++) {
+    for (int i = 0; i <= GameField.ROWS_VISIBLE_AREA - 1; i++) {
       field.setBlock(3, i, Block.Y);
     }
     Stack s = Stack.fromString("BBB");
@@ -139,7 +139,7 @@ public class GameFieldTest {
   public void placeStackToTheLeft_pathIsBlocked_throwsException() {
     GameField field = new GameField();
     // Occupy column 1 up to ROWS-1 (meaning it has 0 free row)
-    for (int i = 0; i <= GameField.ROWS - 1; i++) {
+    for (int i = 0; i <= GameField.ROWS_VISIBLE_AREA - 1; i++) {
       field.setBlock(1, i, Block.Y);
     }
     Stack s = Stack.fromString("BBB");
@@ -244,7 +244,7 @@ public class GameFieldTest {
 
     assertTrue(result.score() > 0, "Should have scored from the combo cascade");
     assertTrue(result.comboSteps() >= 2, "Should have at least 2 cascade steps");
-    assertEquals(Block.EMPTY, field.getBlock(2, GameField.ROWS - 1),
+    assertEquals(Block.EMPTY, field.getBlock(2, GameField.ROWS_VISIBLE_AREA - 1),
         "Top visible row should be empty after cascade");
   }
 
@@ -262,7 +262,7 @@ public class GameFieldTest {
     PlacementResult result = field.insertStack(2, Stack.fromString("RRR"));
 
     assertEquals(3, result.score(), "Should have scored 3 points, not 5");
-    assertEquals(Block.EMPTY, field.getBlock(2, GameField.ROWS - 1),
+    assertEquals(Block.EMPTY, field.getBlock(2, GameField.ROWS_VISIBLE_AREA - 1),
         "Top visible row should be empty after cascade");
   }
 
