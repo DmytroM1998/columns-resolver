@@ -14,7 +14,7 @@ import com.resolver.logic.Stack;
 import com.resolver.output.HtmlReportGenerator;
 import com.resolver.solver.Solver;
 import com.resolver.solver.State;
-import com.resolver.utils.FilenameProcessor;
+import com.resolver.utils.SequenceFileProcessor;
 
 public class App {
     private static final String INPUT_DIR = "src/main/resources/inputs";
@@ -24,7 +24,8 @@ public class App {
     private static volatile Solver currentSolver = null;
     // private static final SummaryReporter summaryReporter = new SummaryReporter();
     private static final Set<String> processedFiles = ConcurrentHashMap.newKeySet();
-    private static final int mandatoryStackCount = ConfigManager.getInt("app.inputs.stack.sequence.limit", 0);
+    private static final int sequenceEnd = ConfigManager.getInt("app.inputs.stack.sequence.end", 0);
+    private static final int sequenceBegin = ConfigManager.getInt("app.inputs.stack.sequence.begin", 1);
 
     private static volatile boolean finished = false;
 
@@ -92,17 +93,31 @@ public class App {
             return;
         }
 
-        if (mandatoryStackCount > 0) {
-            if (sequence.size() < mandatoryStackCount) {
-                System.out.printf(
-                        "%s has less stacks than expected (%d). Skipping the calculation for it... (found %d)\n",
-                        file.getName(), mandatoryStackCount, sequence.size());
-                return;
-            }
-            if (sequence.size() > mandatoryStackCount) {
-                sequence = sequence.subList(0, mandatoryStackCount);
-            }
+        int startIndex = sequenceBegin > 0 ? (sequenceBegin - 1) : 0;
+        int endIndex = (sequenceEnd > 0) ? sequenceEnd : sequence.size();
+
+        if (startIndex < 0 || startIndex >= sequence.size()) {
+            System.out.printf("%s has fewer stacks than expected begin line (%d). Skipping... (found %d)%n",
+                    file.getName(), sequenceBegin, sequence.size());
+            return;
         }
+
+        if (endIndex > sequence.size()) {
+            System.out.printf("%s has fewer stacks than expected end line (%d). Skipping... (found %d)%n",
+                    file.getName(), sequenceEnd, sequence.size());
+            return;
+        }
+
+        if (startIndex >= endIndex) {
+            System.out.printf("%s has begin line (%d) >= end line (%d). Skipping...%n", file.getName(), sequenceBegin, sequenceEnd);
+            return;
+        }
+
+        sequence = new ArrayList<>(sequence.subList(startIndex, endIndex));
+
+        System.out.printf("Starting from line %d - %s.%nFinishing at line %d - %s%n",
+                startIndex + 1, sequence.get(0).toString(),
+                endIndex, sequence.get(sequence.size() - 1).toString());
 
         System.out.printf("%n--- Processing %s (%d stacks) ---%n", file.getName(), sequence.size());
         currentSolver = new Solver(sequence);
@@ -132,8 +147,8 @@ public class App {
         }
 
         State top = best.getFirst();
-        int fileId = FilenameProcessor.getFileId(filename);
-        String htmlFile = FilenameProcessor.formatHtmlFilename(top, fileId);
+        int fileId = SequenceFileProcessor.getFileId(filename);
+        String htmlFile = SequenceFileProcessor.formatHtmlFilename(top, fileId);
 
         HtmlReportGenerator.generateReport(best, htmlFile);
         System.out.println("HTML report generated at: " + htmlFile);

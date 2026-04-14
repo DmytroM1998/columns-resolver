@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 
 import com.resolver.solver.State;
 
-public class FilenameProcessor {
+public class SequenceFileProcessor {
     private static final Pattern DIGIT_PATTERN = Pattern.compile("(\\d+)(?=\\.[^.]+$|$)");
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HHmmss");
 
