@@ -18,7 +18,8 @@ public class Solver {
   private static final double REWARD_COLLECTED_POINTS = ConfigManager.getDouble("solver.reward.collected.points",
       1000.0);
   private static final double REWARD_COLLECTED_JEWELS = ConfigManager.getDouble("solver.reward.collected.jewels", 50.0);
-  private static final double REWARD_XXX_GROUND_PLACEMENT = ConfigManager.getDouble("solver.reward.xxx.ground.placement", 0.0);
+  private static final double REWARD_XXX_GROUND_PLACEMENT = ConfigManager
+      .getDouble("solver.reward.xxx.ground.placement", 0.0);
   private static final double REWARD_CARRY_POINTS = ConfigManager.getDouble("solver.reward.carry.points", 10.0);
   private static final double REWARD_POTENTIAL_MATCHES = ConfigManager.getDouble("solver.reward.potential.matches",
       50.0);
@@ -43,11 +44,13 @@ public class Solver {
   private static final int MAX_SWAPS_EXCLUSIVE = 3;
 
   private final List<Stack> sequence;
+  private final GameField initialField;
   private volatile boolean interrupted = false;
   private final List<State> bestSolutions = new ArrayList<>();
 
-  public Solver(List<Stack> sequence) {
+  public Solver(List<Stack> sequence, GameField initialField) {
     this.sequence = sequence;
+    this.initialField = initialField;
   }
 
   public void interrupt() {
@@ -73,7 +76,7 @@ public class Solver {
    */
   public void solve() {
     List<State> beam = new ArrayList<>();
-    beam.add(new State(new GameField()));
+    beam.add(new State(initialField != null ? initialField : new GameField()));
 
     for (Stack stack : sequence) {
       if (interrupted || beam.isEmpty()) {

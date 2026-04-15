@@ -1,0 +1,13 @@
+  .    .    .    .    .    .  
+  .    .    .    .    .    .  
+  .    .    .    .    .    B  
+  .    G    .    .    .    P  
+  .    R    G    .    .    O  
+  .    R    R    .    .    R  
+  .    O    B    .    P    R  
+  .    B    O    .    O    B  
+  .    O    O    .    R    O  
+  .    R    R    .    O    R  
+  .    B    O    .    G    O  
+  .    R    R    .    P    Y  
+  .    O    Y    .    Y    B  

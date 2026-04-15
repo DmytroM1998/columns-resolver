@@ -10,10 +10,12 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.resolver.config.ConfigManager;
+import com.resolver.logic.GameField;
 import com.resolver.logic.Stack;
 import com.resolver.output.HtmlReportGenerator;
 import com.resolver.solver.Solver;
 import com.resolver.solver.State;
+import com.resolver.utils.InitialFieldParser;
 import com.resolver.utils.SequenceFileProcessor;
 
 public class App {
@@ -31,15 +33,15 @@ public class App {
 
     public static void main(String[] args) {
         File inputFolder = new File(INPUT_DIR);
-        File[] columns3_stackFiles = inputFolder.listFiles((dir, name) -> name.endsWith(".txt"));
+        File[] stackSequenceFiles = inputFolder.listFiles((dir, name) -> name.endsWith(".txt") && !name.startsWith("init_field-"));
 
-        if (columns3_stackFiles == null || columns3_stackFiles.length == 0) {
+        if (stackSequenceFiles == null || stackSequenceFiles.length == 0) {
             System.err.println("No input files found in " + INPUT_DIR);
             return;
         }
 
-        Arrays.sort(columns3_stackFiles, Comparator.comparing(File::getName));
-        System.out.println("Processing " + columns3_stackFiles.length + " files from " + INPUT_DIR);
+        Arrays.sort(stackSequenceFiles, Comparator.comparing(File::getName));
+        System.out.println("Processing " + stackSequenceFiles.length + " files from " + INPUT_DIR);
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             if (!finished) {
@@ -59,7 +61,7 @@ public class App {
             }
         }));
 
-        for (File file : columns3_stackFiles) {
+        for (File file : stackSequenceFiles) {
             if (interrupted) {
                 break;
             }
@@ -96,7 +98,7 @@ public class App {
         int startIndex = sequenceBegin > 0 ? (sequenceBegin - 1) : 0;
         int endIndex = (sequenceEnd > 0) ? sequenceEnd : sequence.size();
 
-        if (startIndex < 0 || startIndex >= sequence.size()) {
+        if (startIndex >= sequence.size()) {
             System.out.printf("%s has fewer stacks than expected begin line (%d). Skipping... (found %d)%n",
                     file.getName(), sequenceBegin, sequence.size());
             return;
@@ -115,12 +117,23 @@ public class App {
 
         sequence = new ArrayList<>(sequence.subList(startIndex, endIndex));
 
-        System.out.printf("Starting from line %d - %s.%nFinishing at line %d - %s%n",
-                startIndex + 1, sequence.get(0).toString(),
-                endIndex, sequence.get(sequence.size() - 1).toString());
+        System.out.printf("Starting from line %d - %s.%n",
+                startIndex + 1, sequence.getFirst().toString());
+        System.out.printf("Finishing at line %d - %s%n",
+                endIndex, sequence.getLast().toString());
 
         System.out.printf("%n--- Processing %s (%d stacks) ---%n", file.getName(), sequence.size());
-        currentSolver = new Solver(sequence);
+
+        File initFieldFile = new File(file.getParent(), "init_field-" + file.getName());
+        GameField initialField = null;
+        if (initFieldFile.exists()) {
+            initialField = InitialFieldParser.parse(initFieldFile);
+            if (initialField != null) {
+                System.out.println("Loaded initial field from: " + initFieldFile.getName());
+            }
+        }
+
+        currentSolver = new Solver(sequence, initialField);
 
         long start = System.currentTimeMillis();
         currentSolver.solve();
@@ -130,11 +143,11 @@ public class App {
             System.out.println("Solver finished naturally in " + (end - start) + "ms.");
         }
 
-        handleOutput(file.getName(), currentSolver);
+        handleOutput(file.getName(), currentSolver, initialField);
         currentSolver = null;
     }
 
-    private synchronized static void handleOutput(String filename, Solver solver) {
+    private synchronized static void handleOutput(String filename, Solver solver, GameField initialField) {
         if (processedFiles.contains(filename)) {
             return;
         }
@@ -150,7 +163,7 @@ public class App {
         int fileId = SequenceFileProcessor.getFileId(filename);
         String htmlFile = SequenceFileProcessor.formatHtmlFilename(top, fileId);
 
-        HtmlReportGenerator.generateReport(best, htmlFile);
+        HtmlReportGenerator.generateReport(best, htmlFile, initialField);
         System.out.println("HTML report generated at: " + htmlFile);
 
         // summaryReporter.addResult(htmlFile, best);

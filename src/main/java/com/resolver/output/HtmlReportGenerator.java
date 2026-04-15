@@ -16,7 +16,7 @@ import java.util.TreeMap;
 
 public class HtmlReportGenerator {
 
-    public static void generateReport(List<State> bestSolutions, String filepath) {
+    public static void generateReport(List<State> bestSolutions, String filepath, GameField initialField) {
         try (PrintWriter out = new PrintWriter(filepath)) {
             out.println("<html><head><title>Columns Solutions</title>"
                     + "<style>body{font-family:sans-serif;}"
@@ -31,7 +31,7 @@ public class HtmlReportGenerator {
             out.println("<button onclick='toggleAll()'>Toggle All Steps</button>");
 
             printConfigSection(out);
-            printSolutionsWithDetails(bestSolutions, out);
+            printSolutionsWithDetails(bestSolutions, out, initialField);
 
             out.println("</body></html>");
         } catch (IOException e) {
@@ -63,12 +63,12 @@ public class HtmlReportGenerator {
         out.println("</details>");
     }
 
-    private static void printSolutionsWithDetails(List<State> bestSolutions, PrintWriter out) {
+    private static void printSolutionsWithDetails(List<State> bestSolutions, PrintWriter out, GameField initialField) {
         for (int i = 0; i < bestSolutions.size(); i++) {
             State s = bestSolutions.get(i);
             out.printf("<h2>Solution %d</h2>%n", (i + 1));
 
-            GameField replayField = new GameField();
+            GameField replayField = initialField != null ? new GameField(initialField) : new GameField();
             int[] scoreState = new int[] { 0, 0 }; // [carry, total]
 
             out.println("<ol>");
