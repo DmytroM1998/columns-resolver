@@ -12,17 +12,24 @@ import com.resolver.output.CascadeRecorder;
 import com.resolver.solver.State;
 
 public class GameField {
-    public static final int INGAME_ACTION_DURATION_SCANNING = 6;
-    public static final int INGAME_ACTION_DURATION_LINE_CLEAR = 44;
+    public static final int INGAME_ACTION_DURATION_SCANNING = ConfigManager.getInt(
+            "field.duration.scanning", 2);
+    public static final int INGAME_ACTION_DURATION_LINE_CLEAR = ConfigManager.getInt(
+            "field.duration.line.clear", 44);
     // Blocks hanging in the air before the fall animation starts
-    public static final int INGAME_ACTION_DURATION_IDLE_AFTER_LINE_CLEAR = 6;
-    public static final int INGAME_ACTION_DURATION_PER_ROW_FALL = 2;
-    // actually 30. Maybe scanning should be lower
-    public static final int INGAME_ACTION_DURATION_NEXT_STACK_PREPARATION = 26;
-    public static final int INGAME_ACTION_DURATION_VERT_TRAVEL_PER_ROW = 2;
-    public static final int INGAME_ACTION_DURATION_HORIZ_SHIFT = 1;
+    public static final int INGAME_ACTION_DURATION_IDLE_AFTER_LINE_CLEAR = ConfigManager.getInt(
+            "field.duration.idle.after.line.clear", 6);
+    public static final int INGAME_ACTION_DURATION_PER_ROW_FALL = ConfigManager.getInt(
+            "field.duration.per.row.fall", 2);
+    public static final int INGAME_ACTION_DURATION_NEXT_STACK_PREPARATION = ConfigManager.getInt(
+            "field.duration.next.stack.preparation", 30);
+    public static final int INGAME_ACTION_DURATION_VERT_TRAVEL_PER_ROW = ConfigManager.getInt(
+            "field.duration.vert.travel.per.row", 2);
+    public static final int INGAME_ACTION_DURATION_HORIZ_SHIFT = ConfigManager.getInt(
+            "field.duration.horiz.shift", 1);
 
-    public static final int STACK_STARTING_COL_POS = ConfigManager.getInt("field.stack.starting.column.pos", 2);
+    public static final int STACK_STARTING_COL_POS = ConfigManager.getInt(
+        "field.stack.starting.column.pos", 2);
     public static final int ROWS_VISIBLE_AREA = 13; // must be lower than TOTAL_ROWS
     public static final int TOTAL_ROWS = 15;
     public static final int COLS = 6;
@@ -30,7 +37,8 @@ public class GameField {
     private static final int STAR_JEWEL_SCORE = 30;
     private static final int STAR_BOTTOM_BONUS = 10000;
 
-    private record StarResult(int score, int clearedJewels) {}
+    private record StarResult(int score, int clearedJewels) {
+    }
 
     private final Block[][] grid;
     private CascadeRecorder recorder;
@@ -145,13 +153,15 @@ public class GameField {
     /**
      * Handles a freshly placed star stack (XXX).
      *
-     * If the stack lands on an empty column (touches the field bottom), all X blocks
+     * If the stack lands on an empty column (touches the field bottom), all X
+     * blocks
      * are removed and a flat {@value #STAR_BOTTOM_BONUS} bonus is awarded.
      *
      * Otherwise, the stack touches a jewel below — all jewels of that color are
      * cleared from the visible field (30 points each), and all visible X blocks are
      * removed. Gravity is applied, which may pull X blocks from invisible rows into
-     * the visible area. Those fallen X blocks remain inert for the remainder of this
+     * the visible area. Those fallen X blocks remain inert for the remainder of
+     * this
      * combo chain and are handled by {@link #resolveDeferredStarBlocks()} on the
      * next stack placement.
      */
@@ -222,7 +232,8 @@ public class GameField {
     }
 
     /**
-     * Builds the removal set (all jewels of the given colors + all visible X blocks),
+     * Builds the removal set (all jewels of the given colors + all visible X
+     * blocks),
      * records the state for report generation, then removes them from the field
      * and applies gravity.
      *
@@ -257,7 +268,8 @@ public class GameField {
     }
 
     /**
-     * Removes all X blocks from the visible area (rows 0 to {@value #ROWS_VISIBLE_AREA}-1).
+     * Removes all X blocks from the visible area (rows 0 to
+     * {@value #ROWS_VISIBLE_AREA}-1).
      * Used by the star bottom-touch mechanic where no color clearing is needed.
      */
     private void removeAllVisibleXBlocks() {
