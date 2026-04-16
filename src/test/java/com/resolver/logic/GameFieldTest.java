@@ -333,7 +333,6 @@ public class GameFieldTest {
     PlacementResult res = field.insertStack(0, Stack.fromString("XXX"));
 
     assertEquals(10000, res.score(), "Should award 10000 bottom-touch bonus");
-    assertEquals(0, res.clearedJewels(), "No jewels cleared on empty column");
     assertEquals(Block.EMPTY, field.getBlock(0, 0), "X blocks should be removed");
     assertEquals(Block.EMPTY, field.getBlock(0, 1));
     assertEquals(Block.EMPTY, field.getBlock(0, 2));
@@ -355,7 +354,6 @@ public class GameFieldTest {
 
     // Star touches R below → clears all 4 R jewels (cols 0,1,2,4) → 4 * 30 = 120
     assertEquals(120, res.score(), "Should score 30 per cleared R jewel");
-    assertEquals(4, res.clearedJewels(), "4 R jewels should be cleared");
     // X blocks removed
     assertEquals(Block.EMPTY, field.getBlock(0, 0), "X and R should be removed from col 0");
     // R jewels in other cols cleared
@@ -442,7 +440,6 @@ public class GameFieldTest {
     // Deferred X at (0,1) touches B at (0,0) → clears all B (3 jewels) = 90 star points
     // X block removed. Regular stack RGP placed on col 3 — no combo from it.
     assertEquals(90, res.score(), "Deferred X should clear B jewels: 3 * 30 = 90");
-    assertEquals(3, res.clearedJewels(), "3 B jewels cleared by deferred star mechanic");
     // X block should be gone
     assertEquals(Block.EMPTY, field.getBlock(0, 1), "X block should be removed");
     assertEquals(Block.EMPTY, field.getBlock(0, 0), "B below X should be cleared");

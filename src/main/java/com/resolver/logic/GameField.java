@@ -29,16 +29,13 @@ public class GameField {
             "field.duration.horiz.shift", 1);
 
     public static final int STACK_STARTING_COL_POS = ConfigManager.getInt(
-        "field.stack.starting.column.pos", 2);
+            "field.stack.starting.column.pos", 2);
     public static final int ROWS_VISIBLE_AREA = 13; // must be lower than TOTAL_ROWS
     public static final int TOTAL_ROWS = 15;
     public static final int COLS = 6;
 
     private static final int STAR_JEWEL_SCORE = 30;
     private static final int STAR_BOTTOM_BONUS = 10000;
-
-    private record StarResult(int score, int clearedJewels) {
-    }
 
     private final Block[][] grid;
     private CascadeRecorder recorder;
@@ -80,18 +77,18 @@ public class GameField {
 
         placeStackBlocks(col, highestEmpty, stack);
 
-        StarResult starResult;
+        int starResultScore;
         if (stack.isStarStack()) {
-            starResult = resolveNewStarStack(highestEmpty);
+            starResultScore = resolveNewStarStack(highestEmpty);
         } else {
-            starResult = resolveDeferredStarBlocks();
+            starResultScore = resolveDeferredStarBlocks();
         }
 
         PlacementResult comboRes = resolveCombos();
         validateInvisibleRowsEmpty();
 
-        int totalScore = starResult.score() + comboRes.score();
-        int totalClearedJewels = starResult.clearedJewels() + comboRes.clearedJewels();
+        int totalScore = starResultScore + comboRes.score();
+        int totalClearedJewels = comboRes.clearedJewels();
         int totalFrames = calculateTravelFrames(col, highestEmpty) + comboRes.frames();
         return new PlacementResult(totalScore, totalFrames,
                 comboRes.multiLineComboStepCount(), comboRes.comboSteps(), totalClearedJewels);
@@ -165,10 +162,10 @@ public class GameField {
      * combo chain and are handled by {@link #resolveDeferredStarBlocks()} on the
      * next stack placement.
      */
-    private StarResult resolveNewStarStack(int highestEmpty) {
+    private int resolveNewStarStack(int highestEmpty) {
         if (highestEmpty == 0) {
             removeAllVisibleXBlocks();
-            return new StarResult(STAR_BOTTOM_BONUS, 0);
+            return STAR_BOTTOM_BONUS;
         }
         return resolveStarColorClearing();
     }
@@ -187,7 +184,7 @@ public class GameField {
      * {@link #resolveNewStarStack(int)} instead, which implicitly clears any
      * leftover X blocks as part of its own mechanic.
      */
-    private StarResult resolveDeferredStarBlocks() {
+    private int resolveDeferredStarBlocks() {
         return resolveStarColorClearing();
     }
 
@@ -200,16 +197,16 @@ public class GameField {
      * those colors and all visible X blocks from the field. Gravity is applied
      * afterwards.
      *
-     * @return star score (30 per cleared jewel) and the number of cleared jewels
+     * @return star score (30 per cleared jewel)
      */
-    private StarResult resolveStarColorClearing() {
+    private int resolveStarColorClearing() {
         Set<Block> targetColors = findStarTargetColors();
         if (targetColors.isEmpty()) {
-            return new StarResult(0, 0);
+            return 0;
         }
 
         int clearedJewels = collectStarRemovalSetAndRemove(targetColors);
-        return new StarResult(clearedJewels * STAR_JEWEL_SCORE, clearedJewels);
+        return clearedJewels * STAR_JEWEL_SCORE;
     }
 
     /**
