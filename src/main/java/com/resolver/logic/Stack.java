@@ -4,7 +4,7 @@ public class Stack {
     private final Block[] blocks;
 
     public Stack(Block bot, Block mid, Block top) {
-        this.blocks = new Block[]{bot, mid, top};
+        this.blocks = new Block[] { bot, mid, top };
     }
 
     public static Stack fromString(String s) {
@@ -14,13 +14,14 @@ public class Stack {
         return new Stack(
                 Block.valueOf(String.valueOf(s.charAt(0))),
                 Block.valueOf(String.valueOf(s.charAt(1))),
-                Block.valueOf(String.valueOf(s.charAt(2)))
-        );
+                Block.valueOf(String.valueOf(s.charAt(2))));
     }
 
     public Stack swap(int times) {
         times = times % 3;
-        if (times == 0) return this;
+        if (times == 0) {
+            return this;
+        }
         Block[] current = this.blocks;
         for (int i = 0; i < times; i++) {
             Block[] next = new Block[3];
@@ -32,15 +33,25 @@ public class Stack {
         return new Stack(current[0], current[1], current[2]);
     }
 
-    public Block getBot() { return blocks[0]; }
-    public Block getMid() { return blocks[1]; }
-    public Block getTop() { return blocks[2]; }
+    public Block getBot() {
+        return blocks[0];
+    }
+
+    public Block getMid() {
+        return blocks[1];
+    }
+
+    public Block getTop() {
+        return blocks[2];
+    }
 
     public boolean isStarStack() {
         return blocks[0] == Block.X && blocks[1] == Block.X && blocks[2] == Block.X;
     }
 
-    public Block get(int i) { return blocks[i]; }
+    public Block get(int i) {
+        return blocks[i];
+    }
 
     @Override
     public String toString() {

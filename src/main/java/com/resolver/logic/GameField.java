@@ -88,10 +88,9 @@ public class GameField {
         validateInvisibleRowsEmpty();
 
         int totalScore = starResultScore + comboRes.score();
-        int totalClearedJewels = comboRes.clearedJewels();
         int totalFrames = calculateTravelFrames(col, highestEmpty) + comboRes.frames();
         return new PlacementResult(totalScore, totalFrames,
-                comboRes.multiLineComboStepCount(), comboRes.comboSteps(), totalClearedJewels);
+                comboRes.multiLineComboStepCount(), comboRes.comboSteps(), comboRes.clearedJewels());
     }
 
     private void validateStartingColumn() {
@@ -161,6 +160,10 @@ public class GameField {
      * this
      * combo chain and are handled by {@link #resolveDeferredStarBlocks()} on the
      * next stack placement.
+     * 
+     * Note: the impact of star stacks doesn't add up to the collected jewels
+     * counter!
+     * It's similar to what a real Columns 1 game does.
      */
     private int resolveNewStarStack(int highestEmpty) {
         if (highestEmpty == 0) {

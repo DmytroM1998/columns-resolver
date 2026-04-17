@@ -25,13 +25,30 @@ public class State implements Comparable<State> {
     public final int totalSingleDepthMultiLineMatches;
     public final int firstComboStep;
     public final int xxxGroundPlacements;
+    public final int level;
+
+    public static final boolean IS_LEVEL_PROGRESSION_ENABLED = Boolean.parseBoolean(ConfigManager.getString(
+        "misc.is.level.progression.enabled", "false"));
+    public static final int DEFAULT_LEVEL = 10;
+    public static final int LEVEL_THRESHOLD_FIRST = 50;
+    public static final int LEVEL_THRESHOLD_STEP = 25;
+
+    public static int calculateLevel(int jewels) {
+        if (!IS_LEVEL_PROGRESSION_ENABLED) {
+            return DEFAULT_LEVEL;
+        }
+        if (jewels < LEVEL_THRESHOLD_FIRST) {
+            return DEFAULT_LEVEL;
+        }
+        return DEFAULT_LEVEL + 1 + (jewels - LEVEL_THRESHOLD_FIRST) / LEVEL_THRESHOLD_STEP;
+    }
 
     public record Move(Stack originalStack, int swaps, int col, int comboScore, int frames) {
     }
 
     private State(GameField field, int carryPoints, int totalCollectedPoints, int totalCollectedJewels, int totalFrames,
             int maxMultiLineComboStep, int totalSingleDepthMatches, int totalSingleDepthMultiLineMatches,
-            int firstComboStep, int xxxGroundPlacements, List<Move> moves) {
+            int firstComboStep, int xxxGroundPlacements, int level, List<Move> moves) {
         this.field = field;
         this.carryPoints = carryPoints;
         this.totalCollectedPoints = totalCollectedPoints;
@@ -42,6 +59,7 @@ public class State implements Comparable<State> {
         this.totalSingleDepthMultiLineMatches = totalSingleDepthMultiLineMatches;
         this.firstComboStep = firstComboStep;
         this.xxxGroundPlacements = xxxGroundPlacements;
+        this.level = level;
         this.moves = moves;
     }
 
@@ -56,6 +74,7 @@ public class State implements Comparable<State> {
         this.totalSingleDepthMultiLineMatches = 0;
         this.firstComboStep = 0;
         this.xxxGroundPlacements = 0;
+        this.level = calculateLevel(0);
         this.moves = new ArrayList<>();
     }
 
@@ -83,11 +102,12 @@ public class State implements Comparable<State> {
         int nextSingleDepthMulti = this.totalSingleDepthMultiLineMatches + (result.comboSteps() == 1 && result.multiLineComboStepCount() > 1 ? 1 : 0);
         int nextFirstComboStep = this.firstComboStep == 0 && result.score() > 0 ? this.moves.size() + 1 : this.firstComboStep;
         int nextXxxGroundPlacements = this.xxxGroundPlacements + (isXxxGroundPlacement ? 1 : 0);
+        int nextLevel = calculateLevel(nextTotalCollectedJewels);
 
         List<Move> nextMoves = new ArrayList<>(this.moves);
         nextMoves.add(new Move(originalStack, swaps, col, result.score(), result.frames()));
 
-        return new State(nextField, nextCarry, nextTotalPoints, nextTotalCollectedJewels, nextTotalFrames, nextMaxMultiLine, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep, nextXxxGroundPlacements, nextMoves);
+        return new State(nextField, nextCarry, nextTotalPoints, nextTotalCollectedJewels, nextTotalFrames, nextMaxMultiLine, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep, nextXxxGroundPlacements, nextLevel, nextMoves);
     }
 
     @Override
