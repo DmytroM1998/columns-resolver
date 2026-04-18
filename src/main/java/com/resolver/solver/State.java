@@ -61,7 +61,7 @@ public class State implements Comparable<State> {
         return DEFAULT_LEVEL + 1 + (jewels - LEVEL_THRESHOLD_FIRST) / LEVEL_THRESHOLD_STEP;
     }
 
-    public record Move(Stack originalStack, int swaps, int col, int comboScore, int frames) {
+    public record Move(Stack originalStack, int swaps, int col, int comboScore, int frames, int level, int totalCollectedJewels) {
     }
 
     private State(GameField field, int carryPoints, int totalCollectedPoints, int totalCollectedJewels, int totalFrames,
@@ -150,7 +150,7 @@ public class State implements Comparable<State> {
         }
 
         List<Move> nextMoves = new ArrayList<>(this.moves);
-        nextMoves.add(new Move(originalStack, swaps, col, result.score(), result.frames()));
+        nextMoves.add(new Move(originalStack, swaps, col, result.score(), result.frames(), nextLevel, nextTotalCollectedJewels));
 
         return new State(nextField, nextCarry, nextTotalPoints, nextTotalCollectedJewels, nextTotalFrames,
                 nextMaxMultiLine, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep, nextXxxGroundPlacements,

@@ -167,8 +167,8 @@ public class HtmlReportGenerator {
         out.println(cascadeHtml.toString());
 
         out.printf(
-                "<p>Combo points gained: %d. Subtracted points: %d. New total point state: %d. Time taken: %d frames.</p>%n",
-                comboScore, withdrawn, scoreState[1], moveFrames);
+                "<p>Combo points gained: %d. Subtracted points: %d. New total point state: %d. Time taken: %d frames. Level = %d. Jewels = %d</p>%n",
+                comboScore, withdrawn, scoreState[1], moveFrames, m.level(), m.totalCollectedJewels());
         out.println("</details></li>");
     }
 }
