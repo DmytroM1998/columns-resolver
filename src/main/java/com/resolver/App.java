@@ -125,15 +125,15 @@ public class App {
         System.out.printf("%n--- Processing %s (%d stacks) ---%n", file.getName(), sequence.size());
 
         File initFieldFile = new File(file.getParent(), "init_field-" + file.getName());
-        GameField initialField = null;
+        InitialFieldParser.ParsedInitialState initialState = null;
         if (initFieldFile.exists()) {
-            initialField = InitialFieldParser.parse(initFieldFile);
-            if (initialField != null) {
+            initialState = InitialFieldParser.parse(initFieldFile);
+            if (initialState != null && initialState.field() != null) {
                 System.out.println("Loaded initial field from: " + initFieldFile.getName());
             }
         }
 
-        currentSolver = new Solver(sequence, initialField);
+        currentSolver = new Solver(sequence, initialState);
 
         long start = System.currentTimeMillis();
         currentSolver.solve();
@@ -143,11 +143,11 @@ public class App {
             System.out.println("Solver finished naturally in " + (end - start) + "ms.");
         }
 
-        handleOutput(file.getName(), currentSolver, initialField);
+        handleOutput(file.getName(), currentSolver, initialState);
         currentSolver = null;
     }
 
-    private synchronized static void handleOutput(String filename, Solver solver, GameField initialField) {
+    private synchronized static void handleOutput(String filename, Solver solver, InitialFieldParser.ParsedInitialState initialState) {
         if (processedFiles.contains(filename)) {
             return;
         }
@@ -163,7 +163,8 @@ public class App {
         int fileId = SequenceFileProcessor.getFileId(filename);
         String htmlFile = SequenceFileProcessor.formatHtmlFilename(top, fileId);
 
-        HtmlReportGenerator.generateReport(best, htmlFile, initialField);
+        GameField field = initialState != null ? initialState.field() : null;
+        HtmlReportGenerator.generateReport(best, htmlFile, field);
         System.out.println("HTML report generated at: " + htmlFile);
 
         // summaryReporter.addResult(htmlFile, best);

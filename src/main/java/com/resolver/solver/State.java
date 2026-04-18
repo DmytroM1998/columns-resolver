@@ -83,17 +83,21 @@ public class State implements Comparable<State> {
     }
 
     public State(GameField field) {
+        this(field, calculateLevel(0), 0);
+    }
+
+    public State(GameField field, int level, int totalCollectedJewels) {
         this.field = new GameField(field);
         this.carryPoints = 0;
         this.totalCollectedPoints = 0;
-        this.totalCollectedJewels = 0;
+        this.totalCollectedJewels = totalCollectedJewels;
         this.totalFrames = 0;
         this.maxMultiLineComboStep = 0;
         this.totalSingleDepthMatches = 0;
         this.totalSingleDepthMultiLineMatches = 0;
         this.firstComboStep = 0;
         this.xxxGroundPlacements = 0;
-        this.level = calculateLevel(0);
+        this.level = level;
         this.pendingStarStackIn = NO_PENDING_STAR;
         this.moves = new ArrayList<>();
     }

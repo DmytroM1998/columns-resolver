@@ -16,8 +16,10 @@ public class InitialFieldParserTest {
     @Test
     public void parse_fileIsValid_returnsFieldWithData() {
         File file = new File("src/test/resources/inputs/init_field-columns1_stack.txt");
-        GameField field = InitialFieldParser.parse(file);
+        InitialFieldParser.ParsedInitialState state = InitialFieldParser.parse(file);
         
+        assertNotNull(state, "Parsed state should not be null for existing file.");
+        GameField field = state.field();
         assertNotNull(field, "Parsed GameField should not be null for existing file.");
         
         // Verify values from bottom row (row 0), which is line 13 of the file:
@@ -53,7 +55,7 @@ public class InitialFieldParserTest {
     @Test
     public void parse_fileNotExists_returnsNull() {
         File file = new File("src/test/resources/inputs/does_not_exist_file.txt");
-        GameField field = InitialFieldParser.parse(file);
-        assertNull(field, "Expected null due to file not found.");
+        InitialFieldParser.ParsedInitialState state = InitialFieldParser.parse(file);
+        assertNull(state, "Expected null due to file not found.");
     }
 }

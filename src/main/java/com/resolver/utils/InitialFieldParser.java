@@ -6,11 +6,16 @@ import java.util.Scanner;
 
 import com.resolver.logic.Block;
 import com.resolver.logic.GameField;
+import com.resolver.solver.State;
 
 public class InitialFieldParser {
 
-    public static GameField parse(File file) {
+    public record ParsedInitialState(GameField field, int initialLevel, int initialJewels) {}
+
+    public static ParsedInitialState parse(File file) {
         GameField field = new GameField();
+        int level = State.DEFAULT_LEVEL;
+        int jewels = 0;
         
         try (Scanner scanner = new Scanner(file)) {
             int currentLine = 0;
@@ -38,11 +43,25 @@ public class InitialFieldParser {
                     currentLine++;
                 }
             }
+
+            while (scanner.hasNextLine()) {
+                String line = scanner.nextLine().trim();
+                if (line.isEmpty()) {
+                    continue;
+                }
+                if (line.startsWith("Level =")) {
+                    level = Integer.parseInt(line.substring(7).trim());
+                } else if (line.startsWith("Jewels =")) {
+                    jewels = Integer.parseInt(line.substring(8).trim());
+                }
+            }
         } catch (FileNotFoundException e) {
             System.err.println("Failed to read initial field file: " + file.getName());
             return null;
+        } catch (NumberFormatException e) {
+            System.err.println("Failed to parse integers in initial field file: " + file.getName());
         }
         
-        return field;
+        return new ParsedInitialState(field, level, jewels);
     }
 }

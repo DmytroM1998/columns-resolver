@@ -11,6 +11,7 @@ import com.resolver.config.ConfigManager;
 import com.resolver.logic.Block;
 import com.resolver.logic.GameField;
 import com.resolver.logic.Stack;
+import com.resolver.utils.InitialFieldParser;
 
 public class Solver {
   private static final int MAX_SWAPS_EXCLUSIVE = 3;
@@ -43,13 +44,13 @@ public class Solver {
       50000.0);
 
   private final List<Stack> sequence;
-  private final GameField initialField;
+  private final InitialFieldParser.ParsedInitialState initialState;
   private volatile boolean interrupted = false;
   private final List<State> bestSolutions = new ArrayList<>();
 
-  public Solver(List<Stack> sequence, GameField initialField) {
+  public Solver(List<Stack> sequence, InitialFieldParser.ParsedInitialState initialState) {
     this.sequence = sequence;
-    this.initialField = initialField;
+    this.initialState = initialState;
   }
 
   public void interrupt() {
@@ -75,7 +76,11 @@ public class Solver {
    */
   public void solve() {
     List<State> beam = new ArrayList<>();
-    beam.add(new State(initialField != null ? initialField : new GameField()));
+    if (initialState != null && initialState.field() != null) {
+      beam.add(new State(initialState.field(), initialState.initialLevel(), initialState.initialJewels()));
+    } else {
+      beam.add(new State(new GameField()));
+    }
 
     for (Stack stack : sequence) {
       if (interrupted || beam.isEmpty()) {
