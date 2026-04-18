@@ -26,12 +26,30 @@ public class State implements Comparable<State> {
     public final int firstComboStep;
     public final int xxxGroundPlacements;
     public final int level;
+    public final int pendingStarStackIn;
 
     public static final boolean IS_LEVEL_PROGRESSION_ENABLED = Boolean.parseBoolean(ConfigManager.getString(
-        "misc.is.level.progression.enabled", "false"));
+            "misc.is.level.progression.enabled", "false"));
     public static final int DEFAULT_LEVEL = 10;
     public static final int LEVEL_THRESHOLD_FIRST = 50;
     public static final int LEVEL_THRESHOLD_STEP = 25;
+
+    public static final int STAR_REPLACEMENT_DELAY = 1;
+    public static final int NO_PENDING_STAR = -1;
+
+    //13, 19, 27, 37, 49, 63, 79, 97, ..., 387
+    public static boolean isStarTriggerLevel(int level) {
+        if (level < 13) {
+            return false;
+        }
+            
+        int d = 4 * level - 27;
+        int root = (int) Math.round(Math.sqrt(d));
+        if (root * root != d) {
+            return false;
+        }
+        return (-5 + root) % 2 == 0;
+    }
 
     public static int calculateLevel(int jewels) {
         if (!IS_LEVEL_PROGRESSION_ENABLED) {
@@ -48,7 +66,7 @@ public class State implements Comparable<State> {
 
     private State(GameField field, int carryPoints, int totalCollectedPoints, int totalCollectedJewels, int totalFrames,
             int maxMultiLineComboStep, int totalSingleDepthMatches, int totalSingleDepthMultiLineMatches,
-            int firstComboStep, int xxxGroundPlacements, int level, List<Move> moves) {
+            int firstComboStep, int xxxGroundPlacements, int level, int pendingStarStackIn, List<Move> moves) {
         this.field = field;
         this.carryPoints = carryPoints;
         this.totalCollectedPoints = totalCollectedPoints;
@@ -60,6 +78,7 @@ public class State implements Comparable<State> {
         this.firstComboStep = firstComboStep;
         this.xxxGroundPlacements = xxxGroundPlacements;
         this.level = level;
+        this.pendingStarStackIn = pendingStarStackIn;
         this.moves = moves;
     }
 
@@ -75,6 +94,7 @@ public class State implements Comparable<State> {
         this.firstComboStep = 0;
         this.xxxGroundPlacements = 0;
         this.level = calculateLevel(0);
+        this.pendingStarStackIn = NO_PENDING_STAR;
         this.moves = new ArrayList<>();
     }
 
@@ -99,15 +119,38 @@ public class State implements Comparable<State> {
         int nextTotalFrames = this.totalFrames + result.frames();
         int nextMaxMultiLine = Math.max(this.maxMultiLineComboStep, result.multiLineComboStepCount());
         int nextSingleDepth = this.totalSingleDepthMatches + (result.comboSteps() == 1 && result.score() > 0 ? 1 : 0);
-        int nextSingleDepthMulti = this.totalSingleDepthMultiLineMatches + (result.comboSteps() == 1 && result.multiLineComboStepCount() > 1 ? 1 : 0);
-        int nextFirstComboStep = this.firstComboStep == 0 && result.score() > 0 ? this.moves.size() + 1 : this.firstComboStep;
+        int nextSingleDepthMulti = this.totalSingleDepthMultiLineMatches
+                + (result.comboSteps() == 1 && result.multiLineComboStepCount() > 1 ? 1 : 0);
+        int nextFirstComboStep = this.firstComboStep == 0 && result.score() > 0 ? this.moves.size() + 1
+                : this.firstComboStep;
         int nextXxxGroundPlacements = this.xxxGroundPlacements + (isXxxGroundPlacement ? 1 : 0);
         int nextLevel = calculateLevel(nextTotalCollectedJewels);
+
+        // --- pendingStarStackIn countdown logic ---
+        int nextPendingStarStackIn;
+        if (isStarTriggerLevel(nextLevel) && nextLevel > this.level) {
+            // A new star trigger level was just crossed.
+            // This ALWAYS sets countdown to 1, even if a previous countdown was
+            // already active (e.g., the player crossed two trigger levels in quick
+            // succession). The most recent trigger overwrites because in the real
+            // game, the newest level-up event is what determines the next XXX
+            // replacement — the earlier pending one would have been "consumed"
+            // by this very stack placement or the next one.
+            nextPendingStarStackIn = STAR_REPLACEMENT_DELAY;
+        } else if (this.pendingStarStackIn > 0) {
+            // No new trigger, but a countdown is active — decrement it.
+            nextPendingStarStackIn = this.pendingStarStackIn - 1;
+        } else {
+            // No trigger, no active countdown.
+            nextPendingStarStackIn = NO_PENDING_STAR;
+        }
 
         List<Move> nextMoves = new ArrayList<>(this.moves);
         nextMoves.add(new Move(originalStack, swaps, col, result.score(), result.frames()));
 
-        return new State(nextField, nextCarry, nextTotalPoints, nextTotalCollectedJewels, nextTotalFrames, nextMaxMultiLine, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep, nextXxxGroundPlacements, nextLevel, nextMoves);
+        return new State(nextField, nextCarry, nextTotalPoints, nextTotalCollectedJewels, nextTotalFrames,
+                nextMaxMultiLine, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep, nextXxxGroundPlacements,
+                nextLevel, nextPendingStarStackIn, nextMoves);
     }
 
     @Override

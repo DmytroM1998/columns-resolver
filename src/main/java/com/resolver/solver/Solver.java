@@ -13,6 +13,7 @@ import com.resolver.logic.GameField;
 import com.resolver.logic.Stack;
 
 public class Solver {
+  private static final int MAX_SWAPS_EXCLUSIVE = 3;
   private static final int BEAM_WIDTH = ConfigManager.getInt("solver.beam.width", 100000);
   // Default heuristic coefficients and limits
   private static final double REWARD_COLLECTED_POINTS = ConfigManager.getDouble("solver.reward.collected.points",
@@ -40,8 +41,6 @@ public class Solver {
       .getInt("app.inputs.first.combo.at.step.required", 0);
   private static final double REWARD_FIRST_COMBO_AT_STEP = ConfigManager.getDouble("solver.reward.first.combo.at.step",
       50000.0);
-
-  private static final int MAX_SWAPS_EXCLUSIVE = 3;
 
   private final List<Stack> sequence;
   private final GameField initialField;
@@ -110,7 +109,13 @@ public class Solver {
     return extractStates(topStates);
   }
 
+  private static final Stack STAR_STACK = Stack.fromString("XXX");
+
   private void expandParent(State parent, Stack stack, PriorityQueue<ScoredState> topStates) {
+    if (parent.pendingStarStackIn == 0) {
+      stack = STAR_STACK;
+    }
+
     for (int col = 0; col < GameField.COLS; col++) {
       for (int swap = 0; swap < MAX_SWAPS_EXCLUSIVE; swap++) {
         State child = parent.applyMove(stack, swap, col);
