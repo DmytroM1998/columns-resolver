@@ -28,12 +28,10 @@ public class StarLevelReplacementTest {
         field.setBlock(2, 1, Block.R);
 
         // Initialize state at level 12 and 97 jewels.
-        Constructor<State> constructor = State.class.getDeclaredConstructor(
-                GameField.class, int.class, int.class, int.class, int.class,
-                int.class, int.class, int.class, int.class, int.class, int.class, int.class, java.util.List.class);
-        constructor.setAccessible(true);
-        State startState = constructor.newInstance(field, 0, 0, 97, 0, 0, 0, 0, 0, 0, 12, State.NO_PENDING_STAR,
-                Collections.emptyList());
+        State startState = new State(field)
+                .setTotalCollectedJewels(97)
+                .setLevel(12)
+                .setPendingStarStackIn(State.NO_PENDING_STAR);
 
         // 1. Place RRR stack on col 2 -> combo clears 3 R's -> 100 total jewels ->
         // Level 13 -> star trigger crossed

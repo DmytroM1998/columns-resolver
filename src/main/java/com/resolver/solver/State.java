@@ -17,16 +17,17 @@ public class State implements Comparable<State> {
     public final List<Move> moves;
 
     // heuristic-wise fields
-    public final int totalCollectedPoints;
-    public final int totalCollectedJewels;
-    public final int totalFrames;
-    public final int maxMultiLineComboStep;
-    public final int totalSingleDepthMatches;
-    public final int totalSingleDepthMultiLineMatches;
-    public final int firstComboStep;
-    public final int xxxGroundPlacements;
-    public final int level;
-    public final int pendingStarStackIn;
+    public int totalCollectedPoints;
+    public int totalCollectedJewels;
+    public int totalFrames;
+    public int maxMultiLineComboStep;
+    public int totalSingleDepthMatches;
+    public int totalSingleDepthMultiLineMatches;
+    public int firstComboStep;
+    public int xxxGroundPlacements;
+    public int totalColumn0NotXxxPlacements;
+    public int level;
+    public int pendingStarStackIn;
 
     public static final boolean IS_LEVEL_PROGRESSION_ENABLED = Boolean.parseBoolean(ConfigManager.getString(
             "misc.is.level.progression.enabled", "false"));
@@ -66,7 +67,7 @@ public class State implements Comparable<State> {
 
     private State(GameField field, int carryPoints, int totalCollectedPoints, int totalCollectedJewels, int totalFrames,
             int maxMultiLineComboStep, int totalSingleDepthMatches, int totalSingleDepthMultiLineMatches,
-            int firstComboStep, int xxxGroundPlacements, int level, int pendingStarStackIn, List<Move> moves) {
+            int firstComboStep, int xxxGroundPlacements, int totalColumn0NotXxxPlacements, int level, int pendingStarStackIn, List<Move> moves) {
         this.field = field;
         this.carryPoints = carryPoints;
         this.totalCollectedPoints = totalCollectedPoints;
@@ -77,6 +78,7 @@ public class State implements Comparable<State> {
         this.totalSingleDepthMultiLineMatches = totalSingleDepthMultiLineMatches;
         this.firstComboStep = firstComboStep;
         this.xxxGroundPlacements = xxxGroundPlacements;
+        this.totalColumn0NotXxxPlacements = totalColumn0NotXxxPlacements;
         this.level = level;
         this.pendingStarStackIn = pendingStarStackIn;
         this.moves = moves;
@@ -97,6 +99,7 @@ public class State implements Comparable<State> {
         this.totalSingleDepthMultiLineMatches = 0;
         this.firstComboStep = 0;
         this.xxxGroundPlacements = 0;
+        this.totalColumn0NotXxxPlacements = 0;
         this.level = level;
         this.pendingStarStackIn = NO_PENDING_STAR;
         this.moves = new ArrayList<>();
@@ -128,6 +131,7 @@ public class State implements Comparable<State> {
         int nextFirstComboStep = this.firstComboStep == 0 && result.score() > 0 ? this.moves.size() + 1
                 : this.firstComboStep;
         int nextXxxGroundPlacements = this.xxxGroundPlacements + (isXxxGroundPlacement ? 1 : 0);
+        int nextColumn0NotXxxPlacements = this.totalColumn0NotXxxPlacements + (col == 0 && !swapped.isStarStack() ? 1 : 0);
         int nextLevel = calculateLevel(nextTotalCollectedJewels);
 
         // --- pendingStarStackIn countdown logic ---
@@ -154,8 +158,20 @@ public class State implements Comparable<State> {
 
         return new State(nextField, nextCarry, nextTotalPoints, nextTotalCollectedJewels, nextTotalFrames,
                 nextMaxMultiLine, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep, nextXxxGroundPlacements,
-                nextLevel, nextPendingStarStackIn, nextMoves);
+                nextColumn0NotXxxPlacements, nextLevel, nextPendingStarStackIn, nextMoves);
     }
+
+    public State setTotalCollectedPoints(int val) { this.totalCollectedPoints = val; return this; }
+    public State setTotalCollectedJewels(int val) { this.totalCollectedJewels = val; return this; }
+    public State setTotalFrames(int val) { this.totalFrames = val; return this; }
+    public State setMaxMultiLineComboStep(int val) { this.maxMultiLineComboStep = val; return this; }
+    public State setTotalSingleDepthMatches(int val) { this.totalSingleDepthMatches = val; return this; }
+    public State setTotalSingleDepthMultiLineMatches(int val) { this.totalSingleDepthMultiLineMatches = val; return this; }
+    public State setFirstComboStep(int val) { this.firstComboStep = val; return this; }
+    public State setXxxGroundPlacements(int val) { this.xxxGroundPlacements = val; return this; }
+    public State setTotalColumn0NotXxxPlacements(int val) { this.totalColumn0NotXxxPlacements = val; return this; }
+    public State setLevel(int val) { this.level = val; return this; }
+    public State setPendingStarStackIn(int val) { this.pendingStarStackIn = val; return this; }
 
     @Override
     public int compareTo(State other) {
