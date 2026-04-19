@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
+import java.util.HashSet;
 import java.util.TreeMap;
 
 public class HtmlReportGenerator {
@@ -83,93 +84,156 @@ public class HtmlReportGenerator {
     private static void generateMoveHtml(PrintWriter out, State.Move m, GameField replayField, int[] scoreState) {
         out.println("<li>");
 
+        int[] oldCounts = getOldBlockCounts(replayField);
+        int targetCol = m.col();
+
         List<String> comboParts = new ArrayList<>();
         StringBuilder cascadeHtml = new StringBuilder();
 
         replayField.setRecorder((gridBeforeGravity, matchedLines, stepScore, comboDepth) -> {
-            if (comboDepth == 0) {
-                // Star mechanic: first set = jewels, second set = X blocks
-                int starJewelCount = matchedLines.getFirst().size();
-                comboParts.add("X" + starJewelCount);
-            } else if (matchedLines.size() == 1) {
-                comboParts.add(String.valueOf(matchedLines.getFirst().size()));
-            } else if (matchedLines.size() > 1) {
-                StringBuilder part = new StringBuilder("(");
-                for (int k = 0; k < matchedLines.size(); k++) {
-                    part.append(matchedLines.get(k).size());
-                    if (k < matchedLines.size() - 1) {
-                        part.append(" + ");
-                    }
-                }
-                part.append(")");
-                comboParts.add(part.toString());
-            }
+            recordComboPart(comboParts, matchedLines, comboDepth);
+            appendCascadeHeader(cascadeHtml, stepScore, comboDepth);
+            renderGrid(cascadeHtml, gridBeforeGravity, targetCol, oldCounts, matchedLines);
+            updateOldBlockCounts(oldCounts, matchedLines);
+        });
 
-            if (comboDepth == 0) {
-                cascadeHtml.append("<h4>Star Mechanic (Score gained: ").append(stepScore).append(")</h4>");
-            } else {
-                cascadeHtml.append("<h4>Cascade Depth ").append(comboDepth)
-                        .append(" (Score gained: ").append(stepScore).append(")</h4>");
+        var swapped = m.originalStack().swap(m.swaps());
+        var result = replayField.insertStack(m.col(), swapped);
+        int comboScore = result.score();
+
+        appendMoveHeader(out, m, comboParts, comboScore);
+
+        cascadeHtml.append("<h4>Final board state:</h4>");
+        renderGrid(cascadeHtml, getGridCopy(replayField), targetCol, oldCounts, null);
+
+        int withdrawn = updateScoreState(scoreState, comboScore);
+
+        out.println(cascadeHtml.toString());
+        appendMoveFooter(out, comboScore, withdrawn, scoreState, result.frames(), m);
+    }
+
+    private static int[] getOldBlockCounts(GameField field) {
+        int[] counts = new int[GameField.COLS];
+        for (int c = 0; c < GameField.COLS; c++) {
+            int r = 0;
+            while (r < GameField.TOTAL_ROWS && field.getBlock(c, r) != Block.EMPTY) {
+                r++;
             }
-            cascadeHtml.append("<pre>");
-            for (int row = GameField.ROWS_VISIBLE_AREA - 1; row >= 0; row--) {
-                for (int col = 0; col < GameField.COLS; col++) {
-                    boolean isMatched = false;
+            counts[c] = r;
+        }
+        return counts;
+    }
+
+    private static void updateOldBlockCounts(int[] oldCounts, List<Set<Point>> matchedLines) {
+        Set<Point> allCleared = new HashSet<>();
+        for (Set<Point> line : matchedLines) {
+            allCleared.addAll(line);
+        }
+        int[] clearedInStep = new int[GameField.COLS];
+        for (Point p : allCleared) {
+            if (p.row() < oldCounts[p.col()]) {
+                clearedInStep[p.col()]++;
+            }
+        }
+        for (int c = 0; c < GameField.COLS; c++) {
+            oldCounts[c] -= clearedInStep[c];
+        }
+    }
+
+    private static void recordComboPart(List<String> comboParts, List<Set<Point>> matchedLines, int comboDepth) {
+        if (comboDepth == 0) {
+            int starJewelCount = matchedLines.getFirst().size();
+            comboParts.add("X" + starJewelCount);
+        } else if (matchedLines.size() == 1) {
+            comboParts.add(String.valueOf(matchedLines.getFirst().size()));
+        } else if (matchedLines.size() > 1) {
+            StringBuilder part = new StringBuilder("(");
+            for (int k = 0; k < matchedLines.size(); k++) {
+                part.append(matchedLines.get(k).size());
+                if (k < matchedLines.size() - 1) {
+                    part.append(" + ");
+                }
+            }
+            part.append(")");
+            comboParts.add(part.toString());
+        }
+    }
+
+    private static void appendCascadeHeader(StringBuilder cascadeHtml, int stepScore, int comboDepth) {
+        if (comboDepth == 0) {
+            cascadeHtml.append("<h4>Star Mechanic (Score gained: ").append(stepScore).append(")</h4>");
+        } else {
+            cascadeHtml.append("<h4>Cascade Depth ").append(comboDepth)
+                    .append(" (Score gained: ").append(stepScore).append(")</h4>");
+        }
+    }
+
+    private static void renderGrid(StringBuilder html, Block[][] grid, int targetCol, int[] oldCounts,
+            List<Set<Point>> matchedLines) {
+        html.append("<pre>");
+        for (int row = GameField.ROWS_VISIBLE_AREA - 1; row >= 0; row--) {
+            for (int col = 0; col < GameField.COLS; col++) {
+                boolean isMatched = false;
+                if (matchedLines != null) {
                     for (Set<Point> line : matchedLines) {
                         if (line.contains(new Point(col, row))) {
                             isMatched = true;
                             break;
                         }
                     }
-                    Block b = gridBeforeGravity[col][row];
-                    String ch = b == Block.EMPTY ? "." : b.name();
-                    if (isMatched) {
-                        cascadeHtml.append(" <b>[").append(ch).append("]</b> ");
-                    } else {
-                        cascadeHtml.append("  ").append(ch).append("  ");
-                    }
                 }
-                cascadeHtml.append("\n");
+
+                Block b = grid[col][row];
+                String ch = b == Block.EMPTY ? "." : b.name();
+                boolean isNew = (col == targetCol && row >= oldCounts[col]);
+
+                String piece = isNew ? "<b>" + ch + "</b>" : ch;
+                if (isMatched) {
+                    html.append(" <b>[").append(piece).append("]</b> ");
+                } else {
+                    html.append("  ").append(piece).append("  ");
+                }
             }
-            cascadeHtml.append("</pre>");
-        });
+            html.append("\n");
+        }
+        html.append("</pre>");
+    }
 
-        var swapped = m.originalStack().swap(m.swaps());
-        var result = replayField.insertStack(m.col(), swapped);
-        int comboScore = result.score();
-        int moveFrames = result.frames();
-
+    private static void appendMoveHeader(PrintWriter out, State.Move m, List<String> comboParts, int comboScore) {
         String summary = String.format("Stack: %s, Swaps: %d, Column: %d",
                 m.originalStack(), m.swaps(), m.col());
-
         if (!comboParts.isEmpty() && comboScore > 0) {
             summary += ", Combo: " + String.join(" + ", comboParts) + " = " + comboScore;
         }
-
         out.printf("<details class='move'><summary>%s</summary>%n", summary);
+    }
 
-        cascadeHtml.append("<h4>Final board state:</h4><pre>");
-        for (int row = GameField.ROWS_VISIBLE_AREA - 1; row >= 0; row--) {
-            for (int c = 0; c < GameField.COLS; c++) {
-                Block b = replayField.getBlock(c, row);
-                cascadeHtml.append("  ").append(b == Block.EMPTY ? "." : b.name()).append("  ");
-            }
-            cascadeHtml.append("\n");
-        }
-        cascadeHtml.append("</pre>");
-
-        scoreState[0] += comboScore;
-        int withdrawn = (scoreState[0] / 10) * 10;
-        if (withdrawn > State.MAX_POINTS_TO_CARRY)
-            withdrawn = State.MAX_POINTS_TO_CARRY;
-        scoreState[0] -= withdrawn;
-        scoreState[1] += withdrawn;
-
-        out.println(cascadeHtml.toString());
-
+    private static void appendMoveFooter(PrintWriter out, int comboScore, int withdrawn, int[] scoreState,
+            int moveFrames, State.Move m) {
         out.printf(
                 "<p>Combo points gained: %d. Subtracted points: %d. New total point state: %d. Time taken: %d frames. Level = %d. Jewels = %d</p>%n",
                 comboScore, withdrawn, scoreState[1], moveFrames, m.level(), m.totalCollectedJewels());
         out.println("</details></li>");
+    }
+
+    private static int updateScoreState(int[] scoreState, int comboScore) {
+        scoreState[0] += comboScore;
+        int withdrawn = (scoreState[0] / 10) * 10;
+        if (withdrawn > State.MAX_POINTS_TO_CARRY) {
+            withdrawn = State.MAX_POINTS_TO_CARRY;
+        }
+        scoreState[0] -= withdrawn;
+        scoreState[1] += withdrawn;
+        return withdrawn;
+    }
+
+    private static Block[][] getGridCopy(GameField field) {
+        Block[][] grid = new Block[GameField.COLS][GameField.TOTAL_ROWS];
+        for (int c = 0; c < GameField.COLS; c++) {
+            for (int r = 0; r < GameField.TOTAL_ROWS; r++) {
+                grid[c][r] = field.getBlock(c, r);
+            }
+        }
+        return grid;
     }
 }
