@@ -143,25 +143,27 @@ public class GameFieldTest {
   @Test
   public void placeStackToTheLeft_pathIsBlocked_throwsException() {
     GameField field = new GameField();
-    // Occupy column 1 up to ROWS-1 (meaning it has 0 free row)
+    // Occupy the column to the left up to ROWS-1 (meaning it has 0 free row)
     for (int i = 0; i <= GameField.ROWS_VISIBLE_AREA - 1; i++) {
-      field.setBlock(1, i, Block.Y);
+      field.setBlock(GameField.STACK_STARTING_COL_POS - 1, i, Block.Y);
     }
     Stack s = Stack.fromString("BBB");
 
-    // Target is col 0. Start is 2. Path passes through 1.
-    Exception ex = assertThrows(StackInsertionException.class, () -> field.insertStack(0, s));
-    assertTrue(ex.getMessage().contains("Cannot pass through column 1"));
+    // Target is col x-2. Start is x. Path passes through x-1.
+    Exception ex = assertThrows(StackInsertionException.class, 
+        () -> field.insertStack(GameField.STACK_STARTING_COL_POS - 2, s));
+    assertTrue(ex.getMessage().contains("Cannot pass through column "));
 
-    // Attempting to drop at 1 should fail because target column is full (needs 3
-    // free rows, has only 1)
-    Exception ex2 = assertThrows(StackInsertionException.class, () -> field.insertStack(1, s));
+    // Attempting to drop at x-1 should fail because target column is full (needs more
+    // free rows)
+    Exception ex2 = assertThrows(StackInsertionException.class, 
+        () -> field.insertStack(GameField.STACK_STARTING_COL_POS - 1, s));
     assertTrue(ex2.getMessage().contains("target column is full"));
 
-    // Dropping at 3, 4 or 5 should be perfectly fine (path rightwards is clear)
-    field.insertStack(3, s);
-    field.insertStack(4, s);
-    field.insertStack(5, s);
+    // Dropping at x, x+1 or x+2 should be perfectly fine (path rightwards is clear)
+    field.insertStack(GameField.STACK_STARTING_COL_POS, s);
+    field.insertStack(GameField.STACK_STARTING_COL_POS + 1, s);
+    field.insertStack(GameField.STACK_STARTING_COL_POS + 2, s);
   }
 
   @Test
@@ -390,27 +392,31 @@ public class GameFieldTest {
   @Test
   public void starStack_withOverflow_xBlocksFallAndRemainInert() {
     GameField field = new GameField();
-    // Fill col 0 rows 0–10 with alternating blocks
-    fillColumnWithAlternatingBlocks(field, 0, 0, 10);
+    int targetCol = GameField.STACK_STARTING_COL_POS > 0 ? GameField.STACK_STARTING_COL_POS - 1 : 1;
+    
+    // Fill target column rows 0–10 with alternating blocks
+    fillColumnWithAlternatingBlocks(field, targetCol, 0, 10);
     // Row 11: put R (the color that star will target)
-    field.setBlock(0, 11, Block.R);
-
+    field.setBlock(targetCol, 11, Block.R);
+    
     // Scatter some R jewels on the field so star clearing is meaningful
-    field.setBlock(1, 0, Block.R);
-    field.setBlock(2, 0, Block.R);
-
-    PlacementResult res = field.insertStack(0, Stack.fromString("XXX"));
-
+    int otherCol1 = (targetCol + 1) % GameField.COLS;
+    int otherCol2 = (targetCol + 2) % GameField.COLS;
+    field.setBlock(otherCol1, 0, Block.R);
+    field.setBlock(otherCol2, 0, Block.R);
+    
+    PlacementResult res = field.insertStack(targetCol, Stack.fromString("XXX"));
+    
     // Star at row 12 touches R at row 11 → clears all R's
-    // R at (0,11), (1,0), (2,0) = 3 R jewels cleared → 90 star points
+    // R at (targetCol,11), (otherCol1,0), (otherCol2,0) = 3 R jewels cleared → 90 star points
     // After gravity, 2 X blocks fall from invisible rows 13,14 into visible area
     // They should remain on the field as inert blocks (no further star trigger)
     assertTrue(res.score() >= 90, "At least 90 star points from 3 R jewels");
-
+    
     // Verify X blocks are somewhere in visible area (fell from invisible)
     boolean foundX = false;
     for (int r = 0; r < GameField.ROWS_VISIBLE_AREA; r++) {
-      if (field.getBlock(0, r) == Block.X) {
+      if (field.getBlock(targetCol, r) == Block.X) {
         foundX = true;
         break;
       }

@@ -29,10 +29,11 @@ public class GameField {
             "field.duration.horiz.shift", 1);
 
     public static final int STACK_STARTING_COL_POS = ConfigManager.getInt(
-            "field.stack.starting.column.pos", 2);
+            "field.stack.starting.column.pos", 3);
     public static final int ROWS_VISIBLE_AREA = 13; // must be lower than TOTAL_ROWS
     public static final int TOTAL_ROWS = 15;
     public static final int COLS = 6;
+    public static final int MIN_FREE_ROWS_FOR_PASS_THROUGH = 2;
 
     private static final int STAR_JEWEL_SCORE = 30;
     private static final int STAR_BOTTOM_BONUS = 10000;
@@ -103,13 +104,28 @@ public class GameField {
     private void validatePassThroughPath(int col) {
         int step = Integer.compare(col, STACK_STARTING_COL_POS);
         if (step != 0) {
-            for (int colIndex = STACK_STARTING_COL_POS + step; colIndex != col; colIndex += step) {
-                if (grid[colIndex][ROWS_VISIBLE_AREA - 2] != Block.EMPTY) {
+            for (int colIndex = STACK_STARTING_COL_POS + step; colIndex != col + step; colIndex += step) {
+                int freeCols = getFreeVisibleRows(colIndex);
+                
+                if (colIndex != col && freeCols < MIN_FREE_ROWS_FOR_PASS_THROUGH) {
                     throw new StackInsertionException(String.format(
                             "Cannot pass through column %d - not enough free rows", colIndex));
                 }
+                
+                int prevCol = colIndex - step;
+                if (prevCol != STACK_STARTING_COL_POS) {
+                    int prevFreeCols = getFreeVisibleRows(prevCol);
+                    if (freeCols <= MIN_FREE_ROWS_FOR_PASS_THROUGH && prevFreeCols > freeCols) {
+                        throw new StackInsertionException(String.format(
+                                "Cannot pass through column %d - not enough free rows", colIndex));
+                    }
+                }
             }
         }
+    }
+
+    private int getFreeVisibleRows(int c) {
+        return Math.max(0, ROWS_VISIBLE_AREA - findHighestEmptyRow(c));
     }
 
     private int findHighestEmptyRow(int col) {
