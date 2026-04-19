@@ -71,7 +71,8 @@ public class HtmlReportGenerator {
             GameField replayField = initialField != null ? new GameField(initialField) : new GameField();
             int[] scoreState = new int[] { 0, 0 }; // [carry, total]
 
-            out.println("<ol>");
+            int sequenceBegin = ConfigManager.getInt("app.inputs.stack.sequence.begin", 1);
+            out.printf("<ol start=\"%d\">%n", sequenceBegin);
             for (State.Move m : s.moves) {
                 generateMoveHtml(out, m, replayField, scoreState);
             }
