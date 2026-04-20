@@ -13,20 +13,21 @@ import com.resolver.solver.State;
 
 public class GameField {
     public static final int INGAME_ACTION_DURATION_SCANNING = ConfigManager.getInt(
-            "field.duration.scanning", 2);
+            "field.ingame.duration.scanning", 2);
     public static final int INGAME_ACTION_DURATION_LINE_CLEAR = ConfigManager.getInt(
-            "field.duration.line.clear", 44);
+            "field.ingame.duration.line.clear", 44);
     // Blocks hanging in the air before the fall animation starts
     public static final int INGAME_ACTION_DURATION_IDLE_AFTER_LINE_CLEAR = ConfigManager.getInt(
-            "field.duration.idle.after.line.clear", 6);
-    public static final int INGAME_ACTION_DURATION_PER_ROW_FALL = ConfigManager.getInt(
-            "field.duration.per.row.fall", 2);
+            "field.ingame.duration.idle.after.line.clear", 6);
+    // How much frames it takes for a hanging block to fall 1 row down
+    public static final int INGAME_ACTION_DURATION_HANGING_BLOCKS_FALL_PER_ROW = ConfigManager.getInt(
+        "field.ingame.duration.hanging.blocks.fall.speed.per.row", 2);
     public static final int INGAME_ACTION_DURATION_NEXT_STACK_PREPARATION = ConfigManager.getInt(
-            "field.duration.next.stack.preparation", 30);
+            "field.ingame.duration.next.stack.preparation", 30);
     public static final int INGAME_ACTION_DURATION_VERT_TRAVEL_PER_ROW = ConfigManager.getInt(
-            "field.duration.vert.travel.per.row", 2);
+            "field.ingame.duration.vert.travel.per.row", 2);
     public static final int INGAME_ACTION_DURATION_HORIZ_SHIFT = ConfigManager.getInt(
-            "field.duration.horiz.shift", 1);
+            "field.ingame.duration.horiz.shift", 1);
 
     public static final int STACK_STARTING_COL_POS = ConfigManager.getInt(
             "field.stack.starting.column.pos", 3);
@@ -325,7 +326,7 @@ public class GameField {
             int maxDrop = calculateMaxDrop(blocksToRemove);
             totalClearedJewels += blocksToRemove.size();
             totalFrames += INGAME_ACTION_DURATION_IDLE_AFTER_LINE_CLEAR
-                    + (maxDrop * INGAME_ACTION_DURATION_PER_ROW_FALL);
+                    + (maxDrop * INGAME_ACTION_DURATION_HANGING_BLOCKS_FALL_PER_ROW);
 
             if (recorder != null) {
                 recorder.record(grid, matchedLines, stepBaseScore, comboDepth);
