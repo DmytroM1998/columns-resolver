@@ -117,7 +117,7 @@ public class App {
 
         sequence = new ArrayList<>(sequence.subList(startIndex, endIndex));
 
-        System.out.printf("Starting from line %d - %s.%n",
+        System.out.printf("Starting from line %d - %s%n",
                 startIndex + 1, sequence.getFirst().toString());
         System.out.printf("Finishing at line %d - %s%n",
                 endIndex, sequence.getLast().toString());

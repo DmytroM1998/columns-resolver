@@ -23,7 +23,8 @@ public class Solver {
   private static final double REWARD_XXX_GROUND_PLACEMENT = ConfigManager
       .getDouble("solver.reward.xxx.ground.placement", 0.0);
   private static final double REWARD_CARRY_POINTS = ConfigManager.getDouble("solver.reward.carry.points", 10.0);
-  private static final double PENALTY_COLUMN0_NOT_XXX = ConfigManager.getDouble("solver.penalty.column0.not.empty", 0.0);
+  private static final double PENALTY_COLUMN0_NOT_XXX = ConfigManager.getDouble("solver.penalty.column0.not.empty",
+      0.0);
   private static final double REWARD_POTENTIAL_MATCHES = ConfigManager.getDouble("solver.reward.potential.matches",
       50.0);
   private static final int DANGER_ZONE_HEIGHT = ConfigManager.getInt("solver.danger.zone.height", 11);
@@ -43,6 +44,8 @@ public class Solver {
       .getInt("app.inputs.first.combo.at.step.required", 0);
   private static final double REWARD_FIRST_COMBO_AT_STEP = ConfigManager.getDouble("solver.reward.first.combo.at.step",
       50000.0);
+  private static final int MANDATORY_COMBO_STEPS_MINIMUM = ConfigManager
+      .getInt("solver.mandatory.combo.steps.minimum", 0);
 
   private final List<Stack> sequence;
   private final InitialFieldParser.ParsedInitialState initialState;
@@ -180,19 +183,7 @@ public class Solver {
     score += state.xxxGroundPlacements * REWARD_XXX_GROUND_PLACEMENT;
     score -= state.totalColumn0NotXxxPlacements * PENALTY_COLUMN0_NOT_XXX;
 
-    int maxHeight = 0;
-    int totalHeight = 0;
-
-    for (int c = 0; c < GameField.COLS; c++) {
-      int h = getColHeight(state.field, c);
-      maxHeight = Math.max(maxHeight, h);
-      totalHeight += h;
-    }
-    if (maxHeight > DANGER_ZONE_HEIGHT) {
-      score -= (maxHeight - DANGER_ZONE_HEIGHT) * PENALTY_DANGER_ZONE;
-    }
-    score -= maxHeight * PENALTY_MAX_HEIGHT;
-    score -= totalHeight * PENALTY_TOTAL_HEIGHT;
+    score = calculateHeightAndApplyHeightPenalties(state, score);
 
     int potentialLines = calculateLinesOf2(state.field);
     score += potentialLines * REWARD_POTENTIAL_MATCHES;
@@ -210,6 +201,26 @@ public class Solver {
       score = 0;
     }
 
+    if (MANDATORY_COMBO_STEPS_MINIMUM > 0 && state.maxMultiLineComboStep < MANDATORY_COMBO_STEPS_MINIMUM) {
+      score = 0;
+    }
+
+    return score;
+  }
+
+  private double calculateHeightAndApplyHeightPenalties(State state, double score) {
+    int maxHeight = 0;
+    int totalHeight = 0;
+    for (int c = 0; c < GameField.COLS; c++) {
+      int h = getColHeight(state.field, c);
+      maxHeight = Math.max(maxHeight, h);
+      totalHeight += h;
+    }
+    if (maxHeight > DANGER_ZONE_HEIGHT) {
+      score -= (maxHeight - DANGER_ZONE_HEIGHT) * PENALTY_DANGER_ZONE;
+    }
+    score -= maxHeight * PENALTY_MAX_HEIGHT;
+    score -= totalHeight * PENALTY_TOTAL_HEIGHT;
     return score;
   }
 
