@@ -33,6 +33,7 @@ public class Solver {
   private static final double PENALTY_TOTAL_HEIGHT = ConfigManager.getDouble("solver.penalty.total.height", 1.0);
   private static final double REWARD_MULTI_LINE_COMBO_BASE = ConfigManager
       .getDouble("solver.reward.multi.line.combo.base", 5000.0);
+  private static final double REWARD_LONGEST_COMBO = ConfigManager.getDouble("solver.reward.longest.combo", 0.0);
   private static final int MULTI_LINE_COMBO_EXPONENT = ConfigManager.getInt("solver.multi.line.combo.exponent", 3);
   private static final double PENALTY_TOTAL_FRAMES = ConfigManager.getDouble("solver.penalty.total.frames", 10.0);
   private static final double PENALTY_SINGLE_DEPTH_MATCH = ConfigManager.getDouble("solver.penalty.single.depth.match",
@@ -189,6 +190,7 @@ public class Solver {
     score += potentialLines * REWARD_POTENTIAL_MATCHES;
 
     score += Math.pow(state.maxMultiLineComboStep, MULTI_LINE_COMBO_EXPONENT) * REWARD_MULTI_LINE_COMBO_BASE;
+    score += state.maxComboSteps * REWARD_LONGEST_COMBO;
 
     // Moderate penalty for slow cascades, optimizing for fast in-game time
     score -= state.totalFrames * PENALTY_TOTAL_FRAMES;
@@ -201,7 +203,7 @@ public class Solver {
       score = 0;
     }
 
-    if (MANDATORY_COMBO_STEPS_MINIMUM > 0 && state.maxMultiLineComboStep < MANDATORY_COMBO_STEPS_MINIMUM) {
+    if (MANDATORY_COMBO_STEPS_MINIMUM > 0 && state.maxComboSteps < MANDATORY_COMBO_STEPS_MINIMUM) {
       score = 0;
     }
 

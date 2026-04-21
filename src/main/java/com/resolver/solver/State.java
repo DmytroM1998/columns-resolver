@@ -21,6 +21,7 @@ public class State implements Comparable<State> {
     public int totalCollectedJewels;
     public int totalFrames;
     public int maxMultiLineComboStep;
+    public int maxComboSteps;
     public int totalSingleDepthMatches;
     public int totalSingleDepthMultiLineMatches;
     public int firstComboStep;
@@ -68,7 +69,8 @@ public class State implements Comparable<State> {
     }
 
     private State(GameField field, int carryPoints, int totalCollectedPoints, int totalCollectedJewels, int totalFrames,
-            int maxMultiLineComboStep, int totalSingleDepthMatches, int totalSingleDepthMultiLineMatches,
+            int maxMultiLineComboStep, int maxComboSteps, int totalSingleDepthMatches,
+            int totalSingleDepthMultiLineMatches,
             int firstComboStep, int xxxGroundPlacements, int totalColumn0NotXxxPlacements, int level,
             int pendingStarStackIn, List<Move> moves) {
         this.field = field;
@@ -77,6 +79,7 @@ public class State implements Comparable<State> {
         this.totalCollectedJewels = totalCollectedJewels;
         this.totalFrames = totalFrames;
         this.maxMultiLineComboStep = maxMultiLineComboStep;
+        this.maxComboSteps = maxComboSteps;
         this.totalSingleDepthMatches = totalSingleDepthMatches;
         this.totalSingleDepthMultiLineMatches = totalSingleDepthMultiLineMatches;
         this.firstComboStep = firstComboStep;
@@ -98,6 +101,7 @@ public class State implements Comparable<State> {
         this.totalCollectedJewels = totalCollectedJewels;
         this.totalFrames = 0;
         this.maxMultiLineComboStep = 0;
+        this.maxComboSteps = 0;
         this.totalSingleDepthMatches = 0;
         this.totalSingleDepthMultiLineMatches = 0;
         this.firstComboStep = 0;
@@ -128,6 +132,7 @@ public class State implements Comparable<State> {
         int nextTotalCollectedJewels = this.totalCollectedJewels + result.clearedJewels();
         int nextTotalFrames = this.totalFrames + result.frames();
         int nextMaxMultiLine = Math.max(this.maxMultiLineComboStep, result.multiLineComboStepCount());
+        int nextMaxComboSteps = Math.max(this.maxComboSteps, result.comboSteps());
         int nextSingleDepth = this.totalSingleDepthMatches + (result.comboSteps() == 1 && result.score() > 0 ? 1 : 0);
         int nextSingleDepthMulti = this.totalSingleDepthMultiLineMatches
                 + (result.comboSteps() == 1 && result.multiLineComboStepCount() > 1 ? 1 : 0);
@@ -162,8 +167,8 @@ public class State implements Comparable<State> {
                 nextTotalCollectedJewels));
 
         return new State(nextField, nextCarry, nextTotalPoints, nextTotalCollectedJewels, nextTotalFrames,
-                nextMaxMultiLine, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep, nextXxxGroundPlacements,
-                nextColumn0NotXxxPlacements, nextLevel, nextPendingStarStackIn, nextMoves);
+                nextMaxMultiLine, nextMaxComboSteps, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep,
+                nextXxxGroundPlacements, nextColumn0NotXxxPlacements, nextLevel, nextPendingStarStackIn, nextMoves);
     }
 
     public State setTotalCollectedPoints(int val) {
@@ -183,6 +188,11 @@ public class State implements Comparable<State> {
 
     public State setMaxMultiLineComboStep(int val) {
         this.maxMultiLineComboStep = val;
+        return this;
+    }
+
+    public State setMaxComboSteps(int val) {
+        this.maxComboSteps = val;
         return this;
     }
 
