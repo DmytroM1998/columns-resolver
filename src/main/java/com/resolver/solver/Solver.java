@@ -43,8 +43,6 @@ public class Solver {
   private static final int MAX_BEST_SOLUTIONS = ConfigManager.getInt("app.max.best.solutions", 100);
   private static final int FIRST_COMBO_AT_STEP_MANDATORY = ConfigManager
       .getInt("app.inputs.first.combo.at.step.required", 0);
-  private static final double REWARD_FIRST_COMBO_AT_STEP = ConfigManager.getDouble("solver.reward.first.combo.at.step",
-      50000.0);
   private static final int MANDATORY_COMBO_STEPS_MINIMUM = ConfigManager
       .getInt("solver.mandatory.combo.steps.minimum", 0);
 
