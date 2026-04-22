@@ -22,6 +22,7 @@ public class State implements Comparable<State> {
     public int totalFrames;
     public int maxMultiLineComboStep;
     public int maxComboSteps;
+    public int totalComboEvents;
     public int totalSingleDepthMatches;
     public int totalSingleDepthMultiLineMatches;
     public int firstComboStep;
@@ -64,12 +65,12 @@ public class State implements Comparable<State> {
         return DEFAULT_LEVEL + 1 + (jewels - LEVEL_THRESHOLD_FIRST) / LEVEL_THRESHOLD_STEP;
     }
 
-    public record Move(Stack originalStack, int swaps, int col, int comboScore, int frames, int level,
+    public record Move(Stack originalStack, int swaps, int col, int comboScore, int comboSteps, int frames, int level,
             int totalCollectedJewels) {
     }
 
     private State(GameField field, int carryPoints, int totalCollectedPoints, int totalCollectedJewels, int totalFrames,
-            int maxMultiLineComboStep, int maxComboSteps, int totalSingleDepthMatches,
+            int maxMultiLineComboStep, int maxComboSteps, int totalComboEvents, int totalSingleDepthMatches,
             int totalSingleDepthMultiLineMatches,
             int firstComboStep, int xxxGroundPlacements, int totalColumn0NotXxxPlacements, int level,
             int pendingStarStackIn, List<Move> moves) {
@@ -80,6 +81,7 @@ public class State implements Comparable<State> {
         this.totalFrames = totalFrames;
         this.maxMultiLineComboStep = maxMultiLineComboStep;
         this.maxComboSteps = maxComboSteps;
+        this.totalComboEvents = totalComboEvents;
         this.totalSingleDepthMatches = totalSingleDepthMatches;
         this.totalSingleDepthMultiLineMatches = totalSingleDepthMultiLineMatches;
         this.firstComboStep = firstComboStep;
@@ -102,6 +104,7 @@ public class State implements Comparable<State> {
         this.totalFrames = 0;
         this.maxMultiLineComboStep = 0;
         this.maxComboSteps = 0;
+        this.totalComboEvents = 0;
         this.totalSingleDepthMatches = 0;
         this.totalSingleDepthMultiLineMatches = 0;
         this.firstComboStep = 0;
@@ -133,6 +136,7 @@ public class State implements Comparable<State> {
         int nextTotalFrames = this.totalFrames + result.frames();
         int nextMaxMultiLine = Math.max(this.maxMultiLineComboStep, result.multiLineComboStepCount());
         int nextMaxComboSteps = Math.max(this.maxComboSteps, result.comboSteps());
+        int nextComboEvents = this.totalComboEvents + (result.comboSteps() > 0 ? 1 : 0);
         int nextSingleDepth = this.totalSingleDepthMatches + (result.comboSteps() == 1 && result.score() > 0 ? 1 : 0);
         int nextSingleDepthMulti = this.totalSingleDepthMultiLineMatches
                 + (result.comboSteps() == 1 && result.multiLineComboStepCount() > 1 ? 1 : 0);
@@ -163,12 +167,13 @@ public class State implements Comparable<State> {
         }
 
         List<Move> nextMoves = new ArrayList<>(this.moves);
-        nextMoves.add(new Move(originalStack, swaps, col, result.score(), result.frames(), nextLevel,
-                nextTotalCollectedJewels));
+        nextMoves.add(new Move(originalStack, swaps, col, result.score(), result.comboSteps(), result.frames(),
+                nextLevel, nextTotalCollectedJewels));
 
         return new State(nextField, nextCarry, nextTotalPoints, nextTotalCollectedJewels, nextTotalFrames,
-                nextMaxMultiLine, nextMaxComboSteps, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep,
-                nextXxxGroundPlacements, nextColumn0NotXxxPlacements, nextLevel, nextPendingStarStackIn, nextMoves);
+                nextMaxMultiLine, nextMaxComboSteps, nextComboEvents, nextSingleDepth, nextSingleDepthMulti,
+                nextFirstComboStep, nextXxxGroundPlacements, nextColumn0NotXxxPlacements, nextLevel,
+                nextPendingStarStackIn, nextMoves);
     }
 
     public State setTotalCollectedPoints(int val) {
@@ -228,6 +233,11 @@ public class State implements Comparable<State> {
 
     public State setPendingStarStackIn(int val) {
         this.pendingStarStackIn = val;
+        return this;
+    }
+
+    public State setTotalComboEvents(int val) {
+        this.totalComboEvents = val;
         return this;
     }
 

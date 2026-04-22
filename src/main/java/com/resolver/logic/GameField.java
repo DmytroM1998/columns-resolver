@@ -308,7 +308,7 @@ public class GameField {
         int comboScore = 0;
         int comboDepth = 1;
         int totalFrames = 0;
-        int lastStepMatchedLinesCount = 0;
+        int maxMatchedLinesInOneStep = 0;
         int totalClearedJewels = 0;
 
         while (true) {
@@ -317,7 +317,9 @@ public class GameField {
             if (matchedLines.isEmpty()) {
                 break;
             }
-            lastStepMatchedLinesCount = matchedLines.size();
+            if (matchedLines.size() > maxMatchedLinesInOneStep) {
+                maxMatchedLinesInOneStep = matchedLines.size();
+            }
             totalFrames += INGAME_ACTION_DURATION_LINE_CLEAR;
 
             int stepBaseScore = 0;
@@ -343,7 +345,7 @@ public class GameField {
             comboDepth++;
         }
 
-        int multiLineComboCount = (lastStepMatchedLinesCount > 1) ? lastStepMatchedLinesCount : 0;
+        int multiLineComboCount = (maxMatchedLinesInOneStep > 1) ? maxMatchedLinesInOneStep : 0;
         return new PlacementResult(comboScore, totalFrames, multiLineComboCount, comboDepth - 1, totalClearedJewels);
     }
 

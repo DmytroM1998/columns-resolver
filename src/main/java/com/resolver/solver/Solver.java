@@ -16,7 +16,25 @@ import com.resolver.utils.InitialFieldParser;
 public class Solver {
   private static final int MAX_SWAPS_EXCLUSIVE = 3;
   private static final int BEAM_WIDTH = ConfigManager.getInt("solver.beam.width", 100000);
-  // Default heuristic coefficients and limits
+
+  // Phase switching: 0 = disabled (single-phase), >0 = switch heuristic after this many moves
+  private static final int PHASE_SWITCH_AT_STEP = ConfigManager.getInt("solver.phase.switch.at.step", 0);
+
+  // Phase 1 (field clearing) heuristic coefficients
+  private static final double P1_REWARD_COLLECTED_JEWELS = ConfigManager
+      .getDouble("solver.phase1.reward.collected.jewels", 100.0);
+  private static final double P1_PENALTY_TOTAL_HEIGHT = ConfigManager
+      .getDouble("solver.phase1.penalty.total.height", 10.0);
+  private static final double P1_PENALTY_MAX_HEIGHT = ConfigManager
+      .getDouble("solver.phase1.penalty.max.height", 5.0);
+  private static final int P1_DANGER_ZONE_HEIGHT = ConfigManager
+      .getInt("solver.phase1.danger.zone.height", 11);
+  private static final double P1_PENALTY_DANGER_ZONE = ConfigManager
+      .getDouble("solver.phase1.penalty.danger.zone", 2000.0);
+  private static final double P1_PENALTY_TOTAL_FRAMES = ConfigManager
+      .getDouble("solver.phase1.penalty.total.frames", 10.0);
+
+  // Phase 2 / single-phase heuristic coefficients
   private static final double REWARD_COLLECTED_POINTS = ConfigManager.getDouble("solver.reward.collected.points",
       1000.0);
   private static final double REWARD_COLLECTED_JEWELS = ConfigManager.getDouble("solver.reward.collected.jewels", 50.0);
@@ -34,12 +52,14 @@ public class Solver {
   private static final double REWARD_MULTI_LINE_COMBO_BASE = ConfigManager
       .getDouble("solver.reward.multi.line.combo.base", 5000.0);
   private static final double REWARD_LONGEST_COMBO = ConfigManager.getDouble("solver.reward.longest.combo", 0.0);
+  private static final int LONGEST_COMBO_EXPONENT = ConfigManager.getInt("solver.longest.combo.exponent", 1);
   private static final int MULTI_LINE_COMBO_EXPONENT = ConfigManager.getInt("solver.multi.line.combo.exponent", 3);
   private static final double PENALTY_TOTAL_FRAMES = ConfigManager.getDouble("solver.penalty.total.frames", 10.0);
   private static final double PENALTY_SINGLE_DEPTH_MATCH = ConfigManager.getDouble("solver.penalty.single.depth.match",
       200000.0);
   private static final double PENALTY_SINGLE_DEPTH_MULTILINE_MATCH = ConfigManager
       .getDouble("solver.penalty.single.depth.multiline.match", 200000.0);
+  private static final double PENALTY_COMBO_EVENT = ConfigManager.getDouble("solver.penalty.combo.event", 0.0);
   private static final int MAX_BEST_SOLUTIONS = ConfigManager.getInt("app.max.best.solutions", 100);
   private static final int FIRST_COMBO_AT_STEP_MANDATORY = ConfigManager
       .getInt("app.inputs.first.combo.at.step.required", 0);
@@ -177,6 +197,48 @@ public class Solver {
   }
 
   private double heuristic(State state) {
+    if (isInPhase1(state)) {
+      return heuristicPhase1(state);
+    }
+    return heuristicPhase2(state);
+  }
+
+  private boolean isInPhase1(State state) {
+    return PHASE_SWITCH_AT_STEP > 0 && state.moves.size() < PHASE_SWITCH_AT_STEP;
+  }
+
+  /**
+   * Phase 1 heuristic: clear the messy initial field.
+   * Rewards jewel collection and penalizes height to empty the board,
+   * preparing a clean canvas for Phase 2 combo building.
+   */
+  private double heuristicPhase1(State state) {
+    double score = 0;
+    score += state.totalCollectedJewels * P1_REWARD_COLLECTED_JEWELS;
+
+    int maxHeight = 0;
+    int totalHeight = 0;
+    for (int c = 0; c < GameField.COLS; c++) {
+      int h = getColHeight(state.field, c);
+      maxHeight = Math.max(maxHeight, h);
+      totalHeight += h;
+    }
+    if (maxHeight > P1_DANGER_ZONE_HEIGHT) {
+      score -= (maxHeight - P1_DANGER_ZONE_HEIGHT) * P1_PENALTY_DANGER_ZONE;
+    }
+    score -= maxHeight * P1_PENALTY_MAX_HEIGHT;
+    score -= totalHeight * P1_PENALTY_TOTAL_HEIGHT;
+    score -= state.totalFrames * P1_PENALTY_TOTAL_FRAMES;
+
+    return score;
+  }
+
+  /**
+   * Phase 2 heuristic: build one massive combo chain on the cleaned field.
+   * Combo events and maxComboSteps from Phase 1 are excluded — only
+   * Phase 2 activity is scored.
+   */
+  private double heuristicPhase2(State state) {
     double score = state.totalCollectedPoints * REWARD_COLLECTED_POINTS + state.carryPoints * REWARD_CARRY_POINTS;
     score += state.totalCollectedJewels * REWARD_COLLECTED_JEWELS;
     score += state.xxxGroundPlacements * REWARD_XXX_GROUND_PLACEMENT;
@@ -187,8 +249,9 @@ public class Solver {
     int potentialLines = calculateLinesOf2(state.field);
     score += potentialLines * REWARD_POTENTIAL_MATCHES;
 
+    int phase2MaxComboSteps = getMaxComboStepsAfterStep(state, PHASE_SWITCH_AT_STEP);
     score += Math.pow(state.maxMultiLineComboStep, MULTI_LINE_COMBO_EXPONENT) * REWARD_MULTI_LINE_COMBO_BASE;
-    score += state.maxComboSteps * REWARD_LONGEST_COMBO;
+    score += Math.pow(phase2MaxComboSteps, LONGEST_COMBO_EXPONENT) * REWARD_LONGEST_COMBO;
 
     // Moderate penalty for slow cascades, optimizing for fast in-game time
     score -= state.totalFrames * PENALTY_TOTAL_FRAMES;
@@ -196,6 +259,10 @@ public class Solver {
     // Discourage single-depth matches
     score -= state.totalSingleDepthMatches * PENALTY_SINGLE_DEPTH_MATCH;
     score -= state.totalSingleDepthMultiLineMatches * PENALTY_SINGLE_DEPTH_MULTILINE_MATCH;
+
+    // Penalize only combo events that happened during Phase 2
+    int phase2ComboEvents = countComboEventsAfterStep(state, PHASE_SWITCH_AT_STEP);
+    score -= phase2ComboEvents * PENALTY_COMBO_EVENT;
 
     if (FIRST_COMBO_AT_STEP_MANDATORY > 0 && state.firstComboStep <= FIRST_COMBO_AT_STEP_MANDATORY) {
       score = 0;
@@ -206,6 +273,33 @@ public class Solver {
     }
 
     return score;
+  }
+
+  /**
+   * Counts combo events (moves with score > 0) that occurred at or after
+   * the given step index. Used to exclude Phase 1 clearing combos from
+   * Phase 2 penalty calculations.
+   */
+  private int countComboEventsAfterStep(State state, int fromStep) {
+    int count = 0;
+    for (int i = fromStep; i < state.moves.size(); i++) {
+      if (state.moves.get(i).comboScore() > 0) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /**
+   * Finds the maximum combo step count among moves that occurred at or after
+   * the given step index. Used to evaluate only Phase 2 combo lengths.
+   */
+  private int getMaxComboStepsAfterStep(State state, int fromStep) {
+    int max = 0;
+    for (int i = fromStep; i < state.moves.size(); i++) {
+      max = Math.max(max, state.moves.get(i).comboSteps());
+    }
+    return max;
   }
 
   private double calculateHeightAndApplyHeightPenalties(State state, double score) {
