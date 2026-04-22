@@ -256,21 +256,21 @@ public class GameFieldTest {
         "Top visible row should be empty after cascade");
   }
 
-  // Invisible area doesn't participate in combos. Blocks must first fall down to
-  // the visible area
+  // Invisible area doesn't participate in combos.
+  // Blocks must first fall down to the visible area
   @Test
   public void insertStack_overflowWithVerticalCombo_5BlocksMatchBut3BlocksCleared() {
     GameField field = new GameField();
-    fillColumnWithAlternatingBlocks(field, 2, 0, 7);
-    field.setBlock(2, 8, Block.Y);
-    field.setBlock(2, 9, Block.Y);
-    field.setBlock(2, 10, Block.R);
-    field.setBlock(2, 11, Block.R);
+    fillColumnWithAlternatingBlocks(field, GameField.STACK_STARTING_COL_POS - 1, 0, 7);
+    field.setBlock(GameField.STACK_STARTING_COL_POS - 1, 8, Block.Y);
+    field.setBlock(GameField.STACK_STARTING_COL_POS - 1, 9, Block.Y);
+    field.setBlock(GameField.STACK_STARTING_COL_POS - 1, 10, Block.R);
+    field.setBlock(GameField.STACK_STARTING_COL_POS - 1, 11, Block.R);
 
-    PlacementResult result = field.insertStack(2, Stack.fromString("RRR"));
+    PlacementResult result = field.insertStack(GameField.STACK_STARTING_COL_POS - 1, Stack.fromString("RRR"));
 
-    assertEquals(3, result.score(), "Should have scored 3 points, not 5");
-    assertEquals(Block.EMPTY, field.getBlock(2, GameField.ROWS_VISIBLE_AREA - 1),
+    assertEquals(3, result.clearedJewels(), "Should have cleared 3 jewels, not 5");
+    assertEquals(Block.EMPTY, field.getBlock(GameField.STACK_STARTING_COL_POS - 1, GameField.ROWS_VISIBLE_AREA - 1),
         "Top visible row should be empty after cascade");
   }
 

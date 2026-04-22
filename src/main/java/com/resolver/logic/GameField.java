@@ -21,7 +21,7 @@ public class GameField {
             "field.ingame.duration.idle.after.line.clear", 6);
     // How much frames it takes for a hanging block to fall 1 row down
     public static final int INGAME_ACTION_DURATION_HANGING_BLOCKS_FALL_PER_ROW = ConfigManager.getInt(
-        "field.ingame.duration.hanging.blocks.fall.speed.per.row", 2);
+            "field.ingame.duration.hanging.blocks.fall.speed.per.row", 2);
     public static final int INGAME_ACTION_DURATION_NEXT_STACK_PREPARATION = ConfigManager.getInt(
             "field.ingame.duration.next.stack.preparation", 30);
     public static final int INGAME_ACTION_DURATION_VERT_TRAVEL_PER_ROW = ConfigManager.getInt(
@@ -34,7 +34,7 @@ public class GameField {
     public static final int ROWS_VISIBLE_AREA = 13; // must be lower than TOTAL_ROWS
     public static final int TOTAL_ROWS = 15;
     public static final int COLS = 6;
-    public static final int MIN_FREE_ROWS_FOR_PASS_THROUGH = 2;
+    public static final int MIN_FREE_ROWS_FOR_PASS_THROUGH = 1;
 
     private static final int STAR_JEWEL_SCORE = 30;
     private static final int STAR_BOTTOM_BONUS = 10000;
@@ -105,18 +105,23 @@ public class GameField {
     private void validatePassThroughPath(int col) {
         int step = Integer.compare(col, STACK_STARTING_COL_POS);
         if (step != 0) {
+            int dynamicReq = MIN_FREE_ROWS_FOR_PASS_THROUGH;
             for (int colIndex = STACK_STARTING_COL_POS + step; colIndex != col + step; colIndex += step) {
-                int freeCols = getFreeVisibleRows(colIndex);
-                
-                if (colIndex != col && freeCols < MIN_FREE_ROWS_FOR_PASS_THROUGH) {
-                    throw new StackInsertionException(String.format(
-                            "Cannot pass through column %d - not enough free rows", colIndex));
-                }
-                
                 int prevCol = colIndex - step;
-                if (prevCol != STACK_STARTING_COL_POS) {
-                    int prevFreeCols = getFreeVisibleRows(prevCol);
-                    if (freeCols <= MIN_FREE_ROWS_FOR_PASS_THROUGH && prevFreeCols > freeCols) {
+                int freePrev = getFreeVisibleRows(prevCol);
+                int freeCurr = getFreeVisibleRows(colIndex);
+
+                boolean supported = (freePrev == dynamicReq && freeCurr == freePrev)
+                        || prevCol == STACK_STARTING_COL_POS;
+
+                if (!supported) {
+                    dynamicReq++;
+                }
+
+                if (freeCurr < dynamicReq) {
+                    if (colIndex == col) {
+                        throw new StackInsertionException("Cannot insert stack - target column is full or unreachable");
+                    } else {
                         throw new StackInsertionException(String.format(
                                 "Cannot pass through column %d - not enough free rows", colIndex));
                     }
