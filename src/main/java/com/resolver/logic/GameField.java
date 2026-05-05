@@ -31,13 +31,16 @@ public class GameField {
 
     public static final int STACK_STARTING_COL_POS = ConfigManager.getInt(
             "field.stack.starting.column.pos", 3);
-    public static final int ROWS_VISIBLE_AREA = 13; // must be lower than TOTAL_ROWS
-    public static final int TOTAL_ROWS = 15;
-    public static final int COLS = 6;
     public static final int MIN_FREE_ROWS_FOR_PASS_THROUGH = 1;
 
+    // star block (XXX) conditions; Columns 1
     private static final int STAR_JEWEL_SCORE = 30;
     private static final int STAR_BOTTOM_BONUS = 10000;
+
+    // field dimensions
+    public static int COLS = 6;
+    public static int ROWS_VISIBLE_AREA = 13;
+    public static int TOTAL_ROWS = ROWS_VISIBLE_AREA + 2;
 
     private final Block[][] grid;
     private CascadeRecorder recorder;
