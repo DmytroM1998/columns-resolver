@@ -4,6 +4,7 @@ import com.resolver.logic.Block;
 import com.resolver.logic.GameField;
 import com.resolver.logic.PlacementResult;
 import com.resolver.logic.Point;
+import com.resolver.logic.Stack;
 
 import java.security.SecureRandom;
 import java.util.*;
@@ -33,10 +34,10 @@ public class CascadeDesigner {
      * @return the designed field, or {@code null} if the target depth could not
      *         be reached within {@code maxAttempts} tries.
      */
-    public GameField design(int targetDepth) {
+    public GameField design(int targetDepth, List<Stack> sequence, int sequenceStartIndex) {
         for (int attempt = 0; attempt < maxAttempts; attempt++) {
             GameField board = new GameField();
-            if (buildLayers(board, targetDepth)) {
+            if (buildLayers(board, targetDepth, sequence, sequenceStartIndex)) {
                 return board;
             }
         }
@@ -45,9 +46,16 @@ public class CascadeDesigner {
 
 
     // ── Layer construction ────────────────────────────────────────────────────
-    private boolean buildLayers(GameField board, int targetDepth) {
+    private boolean buildLayers(GameField board, int targetDepth, List<Stack> sequence, int sequenceStartIndex) {
+        int windowSize = 3; // ~3 stacks needed per depth to provide sufficient pieces
+        
         for (int layer = 0; layer < targetDepth; layer++) {
-            if (!addLayer(board, layer + 1)) {
+            int startIdx = sequenceStartIndex + layer * windowSize;
+            int endIdx = Math.min(sequence.size(), startIdx + windowSize * 3);
+            
+            List<Block> preferredColors = getPreferredColors(sequence, startIdx, endIdx);
+            
+            if (!addLayer(board, layer + 1, preferredColors)) {
                 return false;
             }
         }
@@ -58,16 +66,13 @@ public class CascadeDesigner {
      * Tries to "un-clear" one layer of jewels into {@code board} such that afterwards
      * {@code resolveCombos()} produces exactly {@code expectedDepth} steps.
      */
-    private boolean addLayer(GameField board, int expectedDepth) {
+    private boolean addLayer(GameField board, int expectedDepth, List<Block> preferredColors) {
         int[] h = getColumnHeights(board);
         List<List<Point>> candidates = generateCandidates(h);
         Collections.shuffle(candidates, RANDOM);
 
         for (List<Point> candidate : candidates) {
-            List<Block> colors = new ArrayList<>(Arrays.asList(JEWEL_COLORS));
-            Collections.shuffle(colors, RANDOM);
-
-            for (Block color : colors) {
+            for (Block color : preferredColors) {
                 GameField test = unclearMatch(board, candidate, color);
                 if (verifyDepth(test) == expectedDepth) {
                     copyField(test, board);
@@ -76,6 +81,26 @@ public class CascadeDesigner {
             }
         }
         return false;
+    }
+
+    private List<Block> getPreferredColors(List<Stack> sequence, int start, int end) {
+        if (start >= sequence.size()) {
+            List<Block> colors = new ArrayList<>(Arrays.asList(JEWEL_COLORS));
+            Collections.shuffle(colors, RANDOM);
+            return colors;
+        }
+        
+        Map<Block, Integer> counts = new HashMap<>();
+        for (int i = start; i < end; i++) {
+            Stack s = sequence.get(i);
+            counts.put(s.getBot(), counts.getOrDefault(s.getBot(), 0) + 1);
+            counts.put(s.getMid(), counts.getOrDefault(s.getMid(), 0) + 1);
+            counts.put(s.getTop(), counts.getOrDefault(s.getTop(), 0) + 1);
+        }
+        
+        List<Block> colors = new ArrayList<>(Arrays.asList(JEWEL_COLORS));
+        colors.sort((c1, c2) -> Integer.compare(counts.getOrDefault(c2, 0), counts.getOrDefault(c1, 0)));
+        return colors;
     }
 
     /** Returns the actual combo depth produced by the given field (non-destructive). */
@@ -157,14 +182,11 @@ public class CascadeDesigner {
                     if (isValidUnclear(m, h)) candidates.add(m);
                 }
             }
-            // Vertical
-            for (int col = 0; col < GameField.COLS; col++) {
-                for (int row = 0; row <= GameField.ROWS_VISIBLE_AREA - len; row++) {
-                    List<Point> m = new ArrayList<>();
-                    for (int i = 0; i < len; i++) m.add(new Point(col, row + i));
-                    if (isValidUnclear(m, h)) candidates.add(m);
-                }
-            }
+            // Vertical matches disabled!
+            // In a drop puzzle, vertical blocks are mathematically much harder to coordinate
+            // across different heights, requiring surgical intra-column combos.
+            // Horizontal and Diagonal matches are naturally formed by side-by-side stack drops.
+            
             // Diagonal Up-Right
             for (int col = 0; col <= GameField.COLS - len; col++) {
                 for (int row = 0; row <= GameField.ROWS_VISIBLE_AREA - len; row++) {

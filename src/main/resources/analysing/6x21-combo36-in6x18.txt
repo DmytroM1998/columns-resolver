@@ -7,13 +7,13 @@ Stack: RYB, Swaps: 0, Column: 0
 Stack: RRP, Swaps: 0, Column: 5, Combo: 3 = 3
 Stack: YRP, Swaps: 0, Column: 0
 Stack: GPR, Swaps: 0, Column: 3, Combo: 3 = 3
-Stack: YYY, Swaps: 0, Column: 2
+Stack: YYY, Swaps: 0, Column: 2, Combo: 3 = 3
 Stack: RRB, Swaps: 0, Column: 3, Combo: 3 = 3
 Stack: PRG, Swaps: 0, Column: 5
-Stack: PPR, Swaps: 0, Column: 0
+Stack: PPR, Swaps: 0, Column: 0, Combo: 3 = 3
 Stack: GYG, Swaps: 0, Column: 4
 Stack: GYR, Swaps: 0, Column: 3
-Stack: GGP, Swaps: 0, Column: 5
+Stack: GGP, Swaps: 0, Column: 5, Combo: 3 = 3
 Stack: PBB, Swaps: 0, Column: 1
 Stack: PBG, Swaps: 0, Column: 5
 Stack: GGB, Swaps: 0, Column: 4, Combo: 3 = 3
@@ -96,7 +96,7 @@ Stack: GGB, Swaps: 0, Column: 1, Combo: 3 = 3
 Stack: RPP, Swaps: 0, Column: 1
 Stack: PYB, Swaps: 0, Column: 1, Combo: 3 = 3
 Stack: RGP, Swaps: 0, Column: 2
-Stack: PPG, Swaps: 0, Column: 2
+Stack: PPG, Swaps: 0, Column: 2, Combo: 3 = 3
 Stack: GPP, Swaps: 0, Column: 2, Combo: 3 = 3
 Stack: PGP, Swaps: 0, Column: 2, Combo: 3 = 3
 Stack: BBY, Swaps: 0, Column: 1, Combo: 3 = 3
@@ -106,4 +106,4 @@ Stack: RBB, Swaps: 0, Column: 1
 Stack: BPP, Swaps: 0, Column: 1, Combo: 3 = 3
 Stack: PYP, Swaps: 0, Column: 1, Combo: 3 = 3
 Stack: YRG, Swaps: 0, Column: 1
-Stack: PYY, Swaps: 0, Column: 2, Combo: 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3
+Stack: PYY, Swaps: 0, Column: 2, Combo: 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 + 3 = 900
