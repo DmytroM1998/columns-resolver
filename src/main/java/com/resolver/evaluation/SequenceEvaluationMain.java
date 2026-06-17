@@ -7,6 +7,10 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.stream.Stream;
 
+/**
+ * Usage: you place your stacks_rng_%d.txt files in "evaluation" folder and launch SequenceEvaluationMain.java.
+ * They get sorted into different folders according to the quantity of stacks consisted of 3 identical blocks.
+ */
 public class SequenceEvaluationMain {
 
   public static void main(String[] args) {

@@ -1,5 +1,7 @@
 package com.resolver.evaluation;
 
+import com.resolver.config.ConfigManager;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,10 +14,13 @@ public class FileAnalyzer {
     private static final int CATEGORY_TARGET_VERY_BAD = 3;
     private static final int EARLY_MATCH_LINE_THRESHOLD = 3;
     private static final int EARLY_MATCH_BONUS = 2;
+    private static final int DEFAULT_SEQUENCE_FINISH = 14;
 
     public EvaluationCategory analyze(Path filePath) throws IOException {
-        List<String> lines = Files.readAllLines(filePath);
+        int sequenceFinish = ConfigManager.getInt("app.inputs.stack.sequence.end", DEFAULT_SEQUENCE_FINISH);
+        List<String> lines = Files.readAllLines(filePath).subList(0, sequenceFinish);
 
+        //stop after 15 lines
         long identicalLinesCount = lines.stream()
                 .filter(this::hasThreeIdenticalLetters)
                 .count();
