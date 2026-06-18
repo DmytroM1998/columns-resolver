@@ -21,11 +21,9 @@ import com.resolver.utils.SequenceFileProcessor;
 
 public class App {
     private static final String INPUT_DIR = "src/main/resources/inputs";
-    // private static final String SUMMARY_FILE = "summary_report.txt";
     
     private static volatile boolean interrupted = false;
     private static volatile Solver currentSolver = null;
-    // private static final SummaryReporter summaryReporter = new SummaryReporter();
     private static final Set<String> processedFiles = ConcurrentHashMap.newKeySet();
     private static final int sequenceEnd = ConfigManager.getInt("app.inputs.stack.sequence.end", 0);
     private static final int sequenceBegin = ConfigManager.getInt("app.inputs.stack.sequence.begin", 1);
@@ -47,7 +45,6 @@ public class App {
 
         if (!interrupted) {
             finished = true;
-            // summaryReporter.generateSummary(SUMMARY_FILE);
             System.out.println("All files processed.");
         }
     }
@@ -66,8 +63,6 @@ public class App {
                     } catch (InterruptedException ignored) {
                     }
                 }
-                // Final summary generation in case main thread is terminated
-                // summaryReporter.generateSummary(SUMMARY_FILE);
             }
         }));
     }
@@ -199,9 +194,6 @@ public class App {
         GameField field = initialState != null ? initialState.field() : null;
         HtmlReportGenerator.generateReport(best, htmlFile, field);
         System.out.println("HTML report generated at: " + htmlFile);
-
-        // summaryReporter.addResult(htmlFile, best);
-
         System.out.printf("Top Solution Status: %d points, %d frames.%n",
             top.totalCollectedPoints, top.totalFrames);
     }
