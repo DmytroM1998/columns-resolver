@@ -21,13 +21,12 @@ import com.resolver.utils.SequenceFileProcessor;
 
 public class App {
     private static final String INPUT_DIR = "src/main/resources/inputs";
-    
-    private static volatile boolean interrupted = false;
-    private static volatile Solver currentSolver = null;
-    private static final Set<String> processedFiles = ConcurrentHashMap.newKeySet();
     private static final int sequenceEnd = ConfigManager.getInt("app.inputs.stack.sequence.end", 0);
     private static final int sequenceBegin = ConfigManager.getInt("app.inputs.stack.sequence.begin", 1);
+    private static final Set<String> processedFiles = ConcurrentHashMap.newKeySet();
 
+    private static volatile boolean interrupted = false;
+    private static volatile Solver currentSolver = null;
     private static volatile boolean finished = false;
 
     public static void main(String[] args) {

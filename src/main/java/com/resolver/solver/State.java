@@ -39,8 +39,7 @@ public class State implements Comparable<State> {
     public static final int STAR_REPLACEMENT_DELAY = 1;
     public static final int NO_PENDING_STAR = -1;
 
-    // 13, 19, 27, 37, 49, 63, 79, 97, 117, 139, 163, 189, 217, 247, 279, 313, 349,
-    // 387
+    // 13, 19, 27, 37, 49, 63, 79, 97, 117, 139, 163, 189, 217, 247, 279, 313, 349, 387
     public static boolean isStarTriggerLevel(int level) {
         if (level < 13) {
             return false;
@@ -65,8 +64,7 @@ public class State implements Comparable<State> {
     }
 
     public record Move(Stack originalStack, int swaps, int col, int comboScore, int frames, int level,
-            int totalCollectedJewels) {
-    }
+            int totalCollectedJewels) { }
 
     private State(GameField field, int carryPoints, int totalCollectedPoints, int totalCollectedJewels, int totalFrames,
             int maxMultiLineComboStep, int maxComboSteps, int totalSingleDepthMatches,
@@ -119,7 +117,7 @@ public class State implements Comparable<State> {
         try {
             result = nextField.insertStack(col, swapped);
         } catch (StackInsertionException e) {
-            return null; // Invalid move (column full or path blocked)
+            return null; // Invalid move (column is full or the path is blocked)
         }
 
         boolean isXxxGroundPlacement = swapped.isStarStack() && this.field.getBlock(col, 0) == Block.EMPTY;
@@ -142,25 +140,7 @@ public class State implements Comparable<State> {
         int nextColumn0NotXxxPlacements = this.totalColumn0NotXxxPlacements
                 + (col == 0 && !swapped.isStarStack() ? 1 : 0);
         int nextLevel = calculateLevel(nextTotalCollectedJewels);
-
-        // --- pendingStarStackIn countdown logic ---
-        int nextPendingStarStackIn;
-        if (isStarTriggerLevel(nextLevel) && nextLevel > this.level) {
-            // A new star trigger level was just crossed.
-            // This ALWAYS sets countdown to 1, even if a previous countdown was
-            // already active (e.g., the player crossed two trigger levels in quick
-            // succession). The most recent trigger overwrites because in the real
-            // game, the newest level-up event is what determines the next XXX
-            // replacement — the earlier pending one would have been "consumed"
-            // by this very stack placement or the next one.
-            nextPendingStarStackIn = STAR_REPLACEMENT_DELAY;
-        } else if (this.pendingStarStackIn > 0) {
-            // No new trigger, but a countdown is active — decrement it.
-            nextPendingStarStackIn = this.pendingStarStackIn - 1;
-        } else {
-            // No trigger, no active countdown.
-            nextPendingStarStackIn = NO_PENDING_STAR;
-        }
+        int nextPendingStarStackIn = checkLevelAndCountTurnsBeforeTheStarStackAppears(nextLevel);
 
         List<Move> nextMoves = new ArrayList<>(this.moves);
         nextMoves.add(new Move(originalStack, swaps, col, result.score(), result.frames(), nextLevel,
@@ -169,6 +149,27 @@ public class State implements Comparable<State> {
         return new State(nextField, nextCarry, nextTotalPoints, nextTotalCollectedJewels, nextTotalFrames,
                 nextMaxMultiLine, nextMaxComboSteps, nextSingleDepth, nextSingleDepthMulti, nextFirstComboStep,
                 nextXxxGroundPlacements, nextColumn0NotXxxPlacements, nextLevel, nextPendingStarStackIn, nextMoves);
+    }
+
+    private int checkLevelAndCountTurnsBeforeTheStarStackAppears(int nextLevel) {
+        int nextPendingStarStackCounter;
+        if (isStarTriggerLevel(nextLevel) && nextLevel > this.level) {
+            // A new star trigger level has just been crossed.
+            // This ALWAYS sets countdown to 1, even if a previous countdown was
+            // already active (e.g., the player crossed two trigger levels using a long combo chain). 
+            // The most recent trigger overwrites it because in the real
+            // game, the newest level-up event is what determines the next XXX
+            // replacement — the earlier pending one would have been "consumed"
+            // by this very stack placement or the next one.
+            nextPendingStarStackCounter = STAR_REPLACEMENT_DELAY;
+        } else if (this.pendingStarStackIn > 0) {
+            // No new trigger, but a countdown is active — decrement it.
+            nextPendingStarStackCounter = this.pendingStarStackIn - 1;
+        } else {
+            // No trigger, no active countdown.
+            nextPendingStarStackCounter = NO_PENDING_STAR;
+        }
+        return nextPendingStarStackCounter;
     }
 
     public State setTotalCollectedPoints(int val) {
