@@ -32,19 +32,25 @@ public class SolutionDescriber {
 
     public static void main(String[] args) {
         File folder = new File(ANALYSING_FOLDER_PATH);
-        if (!folder.exists() || !folder.isDirectory()) {
-            System.err.println("Folder does not exist: " + folder.getAbsolutePath());
-            return;
-        }
+        validateFolder(folder);
 
-        File[] files = folder.listFiles((dir, name) -> name.endsWith(FILE_EXTENSION));
-        if (files == null || files.length == 0) {
-            System.out.println("No files found in " + folder.getAbsolutePath());
-            return;
-        }
+        File[] files = folder.listFiles((_, name) -> name.endsWith(FILE_EXTENSION));
+        validateFilesPresence(files, folder);
 
         for (File file : files) {
             processFile(file);
+        }
+    }
+
+    private static void validateFilesPresence(File[] files, File folder) {
+        if (files == null || files.length == 0) {
+            throw new IllegalArgumentException("No files found in " + folder.getAbsolutePath());
+        }
+    }
+
+    private static void validateFolder(File folder) {
+        if (!folder.exists() || !folder.isDirectory()) {
+            throw new IllegalStateException("Folder does not exist: " + folder.getAbsolutePath());
         }
     }
 
@@ -53,31 +59,33 @@ public class SolutionDescriber {
         Matcher matcher = DIMENSIONS_PATTERN.matcher(filename);
         
         if (!matcher.find()) {
-            System.out.println("Skipping " + filename + ": does not match pattern %dx%d");
+            System.out.printf("Skipping %s: does not match pattern %s %n", filename, "%dx%d");
             return;
         }
 
-        int cols = Integer.parseInt(matcher.group(GROUP_COLS));
-        int rows = Integer.parseInt(matcher.group(GROUP_ROWS));
-        
-        GameField.COLS = cols;
-        GameField.ROWS_VISIBLE_AREA = rows;
-        GameField.TOTAL_ROWS = rows + INVISIBLE_ROWS;
-        
-        System.out.println("Processing " + filename + " with " + cols + "x" + rows);
+        setGameFieldBoundaryConstants(matcher);
+        System.out.printf("Processing %s as %dx%d field %n", filename, GameField.COLS, GameField.ROWS_VISIBLE_AREA);
         
         GameField initialField = new GameField();
         State state = new State(initialField);
-        
         try {
             state = processLines(file, state);
-            if (state != null) {
-                generateReportForState(filename, state, initialField);
-            }
         } catch (IOException e) {
             System.err.println("Error reading file " + filename);
             e.printStackTrace();
         }
+        if (state != null) {
+            generateReportForState(filename, state, initialField);
+        }
+    }
+    
+    private static void setGameFieldBoundaryConstants(Matcher filenameMatcher) {
+        int cols = Integer.parseInt(filenameMatcher.group(GROUP_COLS));
+        int rows = Integer.parseInt(filenameMatcher.group(GROUP_ROWS));
+
+        GameField.COLS = cols;
+        GameField.ROWS_VISIBLE_AREA = rows;
+        GameField.TOTAL_ROWS = rows + INVISIBLE_ROWS;
     }
 
     private static State processLines(File file, State state) throws IOException {

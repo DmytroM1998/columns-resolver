@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.resolver.config.ConfigManager;
+import com.resolver.exception.SequenceFileProcessionException;
 import com.resolver.logic.GameField;
 import com.resolver.logic.Stack;
 import com.resolver.output.HtmlReportGenerator;
@@ -32,35 +33,11 @@ public class App {
     private static volatile boolean finished = false;
 
     public static void main(String[] args) {
-        File inputFolder = new File(INPUT_DIR);
-        File[] stackSequenceFiles = inputFolder.listFiles((dir, name) -> name.endsWith(".txt") && !name.startsWith("init_field-"));
+        initShutdownHookToCloseAppOnRequest();
 
-        if (stackSequenceFiles == null || stackSequenceFiles.length == 0) {
-            System.err.println("No input files found in " + INPUT_DIR);
-            return;
-        }
-
-        Arrays.sort(stackSequenceFiles, Comparator.comparing(File::getName));
-        System.out.println("Processing " + stackSequenceFiles.length + " files from " + INPUT_DIR);
-
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            if (!finished) {
-                interrupted = true;
-                if (currentSolver != null) {
-                    System.out.println(
-                            "\nKeyboardInterrupt detected. Stopping calculation and releasing current results...");
-                    currentSolver.interrupt();
-                    // Small sleep to allow the main thread/solver to wrap up if it can
-                    try {
-                        Thread.sleep(300);
-                    } catch (InterruptedException ignored) {
-                    }
-                }
-                // Final summary generation in case main thread is terminated
-                // summaryReporter.generateSummary(SUMMARY_FILE);
-            }
-        }));
-
+        File[] stackSequenceFiles = readFilesInInputDir();
+        System.out.printf("Processing %d files from %s %n", stackSequenceFiles.length, INPUT_DIR);
+        
         for (File file : stackSequenceFiles) {
             if (interrupted) {
                 break;
@@ -75,10 +52,79 @@ public class App {
         }
     }
 
+    private static void initShutdownHookToCloseAppOnRequest() {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            if (!finished) {
+                interrupted = true;
+                if (currentSolver != null) {
+                    System.out.println(
+                        "\nKeyboardInterrupt detected. Stopping calculation and releasing current results...");
+                    currentSolver.interrupt();
+                    // Small sleep to allow the main thread/solver to wrap up if it can
+                    try {
+                        Thread.sleep(300);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+                // Final summary generation in case main thread is terminated
+                // summaryReporter.generateSummary(SUMMARY_FILE);
+            }
+        }));
+    }
 
-    private static void processFile(File file) {
+    private static File[] readFilesInInputDir() {
+        File inputFolder = new File(INPUT_DIR);
+        File[] stackSequenceFiles = inputFolder.listFiles(
+            (dir, name) -> name.endsWith(".txt") && !name.startsWith("init_field-"));
+
+        if (stackSequenceFiles == null || stackSequenceFiles.length == 0) {
+            throw new RuntimeException("No input files found in " + INPUT_DIR);
+        }
+        
+        Arrays.sort(stackSequenceFiles, Comparator.comparing(File::getName));
+        return stackSequenceFiles;
+    }
+
+
+    private static void processFile(File sequenceFile) {
+        List<Stack> sequence; 
+        try {
+            sequence = readSequence(sequenceFile);
+        } catch (SequenceFileProcessionException e) {
+            return;
+        }
+        
+        int startIndex = sequenceBegin > 0 ? (sequenceBegin - 1) : 0;
+        int endIndex = (sequenceEnd > 0) ? sequenceEnd : sequence.size();
+
+        try {
+            validateSequence(sequenceFile, sequence, startIndex, endIndex);
+        } catch (SequenceFileProcessionException e) {
+            System.out.println(e.getMessage());
+            return;
+        }
+
+        sequence = new ArrayList<>(sequence.subList(startIndex, endIndex));
+        printSequenceProcessingInfo(sequenceFile, startIndex, sequence, endIndex);
+        
+        InitialFieldParser.ParsedInitialState initialState = processInitFieldFileIfPresent(sequenceFile);
+        currentSolver = new Solver(sequence, initialState);
+
+        long start = System.currentTimeMillis();
+        currentSolver.solve();
+        long end = System.currentTimeMillis();
+
+        if (!currentSolver.isInterrupted()) {
+            System.out.println("Solver finished naturally in " + (end - start) + " ms.");
+        }
+
+        handleOutput(sequenceFile.getName(), currentSolver, initialState);
+        currentSolver = null;
+    }
+
+    private static List<Stack> readSequence(File sequenceFile) throws SequenceFileProcessionException {
         List<Stack> sequence = new ArrayList<>();
-        try (Scanner scanner = new Scanner(file)) {
+        try (Scanner scanner = new Scanner(sequenceFile)) {
             while (scanner.hasNextLine()) {
                 String line = scanner.nextLine().trim();
                 if (!line.isEmpty()) {
@@ -86,44 +132,43 @@ public class App {
                 }
             }
         } catch (Exception e) {
-            System.err.println("Failed to read " + file.getName() + ": " + e.getMessage());
-            return;
+            throw new SequenceFileProcessionException("Failed to read " + sequenceFile.getName() + ": " + e.getMessage());
         }
+        return sequence;
+    }
 
+    private static void validateSequence(File sequenceFile, List<Stack> sequence, int startIndex, int endIndex) throws SequenceFileProcessionException {
+        String message = null;
         if (sequence.isEmpty()) {
-            System.out.println("Empty sequence in " + file.getName() + ". Skipping.");
-            return;
+            message = String.format("Empty sequence in " + sequenceFile.getName() + ". Skipping.");
         }
-
-        int startIndex = sequenceBegin > 0 ? (sequenceBegin - 1) : 0;
-        int endIndex = (sequenceEnd > 0) ? sequenceEnd : sequence.size();
-
         if (startIndex >= sequence.size()) {
-            System.out.printf("%s has fewer stacks than expected begin line (%d). Skipping... (found %d)%n",
-                    file.getName(), sequenceBegin, sequence.size());
-            return;
+             message = String.format("%s has fewer stacks than expected begin line (%d). Skipping... (found %d)%n",
+                sequenceFile.getName(), sequenceBegin, sequence.size());
         }
-
         if (endIndex > sequence.size()) {
-            System.out.printf("%s has fewer stacks than expected end line (%d). Skipping... (found %d)%n",
-                    file.getName(), sequenceEnd, sequence.size());
-            return;
+            message = String.format("%s has fewer stacks than expected end line (%d). Skipping... (found %d)%n",
+                sequenceFile.getName(), sequenceEnd, sequence.size());
         }
-
         if (startIndex >= endIndex) {
-            System.out.printf("%s has begin line (%d) >= end line (%d). Skipping...%n", file.getName(), sequenceBegin, sequenceEnd);
-            return;
+            message = String.format("%s has begin line (%d) >= end line (%d). Skipping...%n",
+                sequenceFile.getName(), sequenceBegin, sequenceEnd);
         }
+        
+        if (message != null) {
+            throw new SequenceFileProcessionException(message);
+        }
+    }
 
-        sequence = new ArrayList<>(sequence.subList(startIndex, endIndex));
-
-        System.out.printf("Starting from line %d - %s%n",
+    private static void printSequenceProcessingInfo(File sequenceFile, int startIndex, List<Stack> sequence, int endIndex) {
+        System.out.printf("Starting from line %d - %s %n",
                 startIndex + 1, sequence.getFirst().toString());
-        System.out.printf("Finishing at line %d - %s%n",
-                endIndex, sequence.getLast().toString());
+        System.out.printf("Finishing at line %d - %s %n",
+            endIndex, sequence.getLast().toString());
+        System.out.printf("%n--- Processing %s (%d stacks) ---%n", sequenceFile.getName(), sequence.size());
+    }
 
-        System.out.printf("%n--- Processing %s (%d stacks) ---%n", file.getName(), sequence.size());
-
+    private static InitialFieldParser.ParsedInitialState processInitFieldFileIfPresent(File file) {
         File initFieldFile = new File(file.getParent(), "init_field-" + file.getName());
         InitialFieldParser.ParsedInitialState initialState = null;
         if (initFieldFile.exists()) {
@@ -132,19 +177,7 @@ public class App {
                 System.out.println("Loaded initial field from: " + initFieldFile.getName());
             }
         }
-
-        currentSolver = new Solver(sequence, initialState);
-
-        long start = System.currentTimeMillis();
-        currentSolver.solve();
-        long end = System.currentTimeMillis();
-
-        if (!currentSolver.isInterrupted()) {
-            System.out.println("Solver finished naturally in " + (end - start) + "ms.");
-        }
-
-        handleOutput(file.getName(), currentSolver, initialState);
-        currentSolver = null;
+        return initialState;
     }
 
     private synchronized static void handleOutput(String filename, Solver solver, InitialFieldParser.ParsedInitialState initialState) {
@@ -169,7 +202,7 @@ public class App {
 
         // summaryReporter.addResult(htmlFile, best);
 
-        System.out.println(
-                "Top Solution Status: " + top.totalCollectedPoints + " points, " + top.totalFrames + " frames.");
+        System.out.printf("Top Solution Status: %d points, %d frames.%n",
+            top.totalCollectedPoints, top.totalFrames);
     }
 }

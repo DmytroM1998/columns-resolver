@@ -93,7 +93,6 @@ public class Solver {
       }
 
       beam = expandBeam(beam, stack);
-
       if (beam.isEmpty()) {
         break;
       }

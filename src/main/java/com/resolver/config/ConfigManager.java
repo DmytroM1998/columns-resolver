@@ -9,6 +9,7 @@ import java.util.Properties;
  * values through this manager instead of loading properties independently.
  */
 public class ConfigManager {
+    //TODO: pass it as an args element maybe
     private static final String CONFIG_FILE = "/columns3_config.properties";
     private static final Properties properties = new Properties();
 

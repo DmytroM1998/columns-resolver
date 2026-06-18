@@ -10,6 +10,9 @@ import com.resolver.solver.State;
 
 public class InitialFieldParser {
 
+    private static final String LEVEL_LINE_DECLARATION = "Level =";
+    private static final String JEWELS_LINE_DECLARATION = "Jewels =";
+
     public record ParsedInitialState(GameField field, int initialLevel, int initialJewels) {}
 
     public static ParsedInitialState parse(File file) {
@@ -18,41 +21,17 @@ public class InitialFieldParser {
         int jewels = 0;
         
         try (Scanner scanner = new Scanner(file)) {
-            int currentLine = 0;
-            while (scanner.hasNextLine() && currentLine < GameField.ROWS_VISIBLE_AREA) {
-                String line = scanner.nextLine().trim();
-                if (line.isEmpty()) {
-                    continue;
-                }
-                
-                String[] tokens = line.split("\\s+");
-                if (tokens.length >= GameField.COLS) {
-                    int row = GameField.ROWS_VISIBLE_AREA - 1 - currentLine;
-                    for (int col = 0; col < GameField.COLS; col++) {
-                        String token = tokens[col];
-                        if (".".equals(token)) {
-                            field.setBlock(col, row, Block.EMPTY);
-                        } else {
-                            try {
-                                field.setBlock(col, row, Block.valueOf(token));
-                            } catch (IllegalArgumentException e) {
-                                field.setBlock(col, row, Block.EMPTY);
-                            }
-                        }
-                    }
-                    currentLine++;
-                }
-            }
+            scanEachLineOfGameFieldArea(scanner, field);
 
             while (scanner.hasNextLine()) {
                 String line = scanner.nextLine().trim();
                 if (line.isEmpty()) {
                     continue;
                 }
-                if (line.startsWith("Level =")) {
-                    level = Integer.parseInt(line.substring(7).trim());
-                } else if (line.startsWith("Jewels =")) {
-                    jewels = Integer.parseInt(line.substring(8).trim());
+                if (line.startsWith(LEVEL_LINE_DECLARATION)) {
+                    level = Integer.parseInt(line.substring(LEVEL_LINE_DECLARATION.length()).trim());
+                } else if (line.startsWith(JEWELS_LINE_DECLARATION)) {
+                    jewels = Integer.parseInt(line.substring(JEWELS_LINE_DECLARATION.length()).trim());
                 }
             }
         } catch (FileNotFoundException e) {
@@ -63,5 +42,38 @@ public class InitialFieldParser {
         }
         
         return new ParsedInitialState(field, level, jewels);
+    }
+
+    private static void scanEachLineOfGameFieldArea(Scanner scanner, GameField field) {
+        int currentLine = 0;
+        while (scanner.hasNextLine() && currentLine < GameField.ROWS_VISIBLE_AREA) {
+            String line = scanner.nextLine().trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            
+            String[] tokens = line.split("\\s+");
+            if (tokens.length >= GameField.COLS) {
+                int row = GameField.ROWS_VISIBLE_AREA - 1 - currentLine;
+                for (int col = 0; col < GameField.COLS; col++) {
+                    String token = tokens[col];
+                    if (gameFieldCellIsEmpty(token)) {
+                        field.setBlock(col, row, Block.EMPTY);
+                    } else {
+                        try {
+                            field.setBlock(col, row, Block.valueOf(token));
+                        } catch (IllegalArgumentException e) {
+                            System.out.printf("Warning: cell(%d-%d) is not a valid block %n", col, row);
+                            field.setBlock(col, row, Block.EMPTY);
+                        }
+                    }
+                }
+                currentLine++;
+            }
+        }
+    }
+
+    private static boolean gameFieldCellIsEmpty(String token) {
+        return ".".equals(token);
     }
 }

@@ -13,35 +13,18 @@ public class FileAnalyzer {
     private static final int CATEGORY_TARGET_BAD = 2;
     private static final int CATEGORY_TARGET_VERY_BAD = 3;
     private static final int EARLY_MATCH_LINE_THRESHOLD = 3;
-    private static final int EARLY_MATCH_BONUS = 2;
+    private static final int EARLY_MATCH_PENALTY = 2;
     private static final int DEFAULT_SEQUENCE_FINISH = 14;
 
     public EvaluationCategory analyze(Path filePath) throws IOException {
         int sequenceFinish = ConfigManager.getInt("app.inputs.stack.sequence.end", DEFAULT_SEQUENCE_FINISH);
         List<String> lines = Files.readAllLines(filePath).subList(0, sequenceFinish);
-
-        //stop after 15 lines
+        
         long identicalLinesCount = lines.stream()
                 .filter(this::hasThreeIdenticalLetters)
                 .count();
-
-        boolean hasEarlyMatch = lines.stream()
-                .limit(EARLY_MATCH_LINE_THRESHOLD)
-                .anyMatch(this::hasThreeIdenticalLetters);
-
-        if (hasEarlyMatch) {
-            identicalLinesCount += EARLY_MATCH_BONUS;
-        }
-
-        if (identicalLinesCount == CATEGORY_TARGET_MEH) {
-            return EvaluationCategory.MEH;
-        } else if (identicalLinesCount == CATEGORY_TARGET_BAD) {
-            return EvaluationCategory.BAD;
-        } else if (identicalLinesCount >= CATEGORY_TARGET_VERY_BAD) {
-            return EvaluationCategory.VERY_BAD;
-        } else {
-            return EvaluationCategory.GOOD;
-        }
+        identicalLinesCount += addPenaltyIfAnyOfFirstFewBlockAreSelfMatching(lines);
+        return evaluateSequence(identicalLinesCount);
     }
 
     protected boolean hasThreeIdenticalLetters(String line) {
@@ -59,5 +42,26 @@ public class FileAnalyzer {
         char c3 = trimmed.charAt(len - 3);
 
         return Character.isLetter(c1) && c1 == c2 && c2 == c3;
+    }
+
+    private long addPenaltyIfAnyOfFirstFewBlockAreSelfMatching(List<String> lines) {
+        boolean hasEarlyMatch = lines.stream()
+            .limit(EARLY_MATCH_LINE_THRESHOLD)
+            .anyMatch(this::hasThreeIdenticalLetters);
+        return hasEarlyMatch ? EARLY_MATCH_PENALTY: 0;
+    }
+
+    private static EvaluationCategory evaluateSequence(long identicalLinesCount) {
+        EvaluationCategory result;
+        if (identicalLinesCount == CATEGORY_TARGET_MEH) {
+            result = EvaluationCategory.MEH;
+        } else if (identicalLinesCount == CATEGORY_TARGET_BAD) {
+            result = EvaluationCategory.BAD;
+        } else if (identicalLinesCount >= CATEGORY_TARGET_VERY_BAD) {
+            result = EvaluationCategory.VERY_BAD;
+        } else {
+            result = EvaluationCategory.GOOD;
+        }
+        return result;
     }
 }
