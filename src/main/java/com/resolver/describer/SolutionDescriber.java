@@ -1,5 +1,6 @@
 package com.resolver.describer;
 
+import com.resolver.Resolver;
 import com.resolver.logic.GameField;
 import com.resolver.logic.Stack;
 import com.resolver.output.HtmlReportGenerator;
@@ -12,6 +13,17 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Generates an HTML solution report based on the provided solution plan.
+ * This tool was designed to describe the 
+ * <a href="https://www.youtube.com/watch?v=zKjwc6remhI">Super Columns playaround TAS</a> 
+ * using my manual notes matching {@link Resolver} tool's HTML solutions output.
+ * Basically, {@link HtmlReportGenerator} is reused.
+ * 
+ * Usage: 
+ * 1. Place one or more text files into "src/main/resources/analysing" which stores solution steps inside. 
+ * 2. Launch com.resolver.describer.SolutionDescriber.main
+ */
 public class SolutionDescriber {
 
     public static final String ANALYSING_FOLDER_PATH = "src/main/resources/analysing";

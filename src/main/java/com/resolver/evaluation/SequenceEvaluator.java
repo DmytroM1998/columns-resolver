@@ -8,10 +8,12 @@ import java.nio.file.StandardCopyOption;
 import java.util.stream.Stream;
 
 /**
- * Usage: you place your stacks_rng_%d.txt files in "evaluation" folder and launch SequenceEvaluationMain.java.
+ * Usage:
+ * 1. Place one or more text files (stacks_rng_%d.txt) with noted Columns stack sequence into "evaluation" folder.
+ * 2. Launch com.resolver.evaluation.SequenceEvaluator.main
  * They get sorted into different folders according to the quantity of stacks consisted of 3 identical blocks.
  */
-public class SequenceEvaluationMain {
+public class SequenceEvaluator {
 
   public static void main(String[] args) {
     Path validationDir = Paths.get("evaluation");

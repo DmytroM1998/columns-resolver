@@ -33,22 +33,21 @@ import java.util.Scanner;
  * Runs until the configured time limit is reached, the user presses Ctrl+C
  * (shutdown hook emits the best result), or the target depth is exceeded.
  */
-public class ReverseEngineerMain {
+public class SolutionReverser {
 
     private static final int TARGET_DEPTH = ConfigManager.getInt("reverser.target.combo.depth", 20);
     private static final int DESIGN_MAX_ATTEMPTS = ConfigManager.getInt("reverser.design.max.attempts", 1000);
     private static final int PURSUIT_BEAM_WIDTH = ConfigManager.getInt("reverser.pursuit.beam.width", 5000);
     private static final long TIME_LIMIT_MS = ConfigManager.getInt("reverser.time.limit.hours", 5) * 3600_000L;
 
-    private static final String STACK_FILE = "src/main/resources/inputs/super-columns-sequence.txt"; // "columns1_stack.txt";
+    private static final String STACK_FILE = "src/main/resources/inputs/super-columns/super-columns-sequence.txt"; // "columns1_stack.txt";
     private static final int SEQUENCE_BEGIN = ConfigManager.getInt("app.inputs.stack.sequence.begin", 1);
     private static final int SEQUENCE_END = ConfigManager.getInt("app.inputs.stack.sequence.end", 20);
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HHmmss");
 
     private static volatile boolean interrupted = false;
     private static volatile TargetFieldPursuer currentPursuer = null;
-
-    /** Guarded by {@code ReverseEngineerMain.class} monitor. */
+    
     private static List<ConstructionMove> bestMoves = new ArrayList<>();
     private static int bestDepth = 0;
 

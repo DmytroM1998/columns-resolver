@@ -19,7 +19,14 @@ import com.resolver.solver.State;
 import com.resolver.utils.InitialFieldParser;
 import com.resolver.utils.SequenceFileProcessor;
 
-public class App {
+/**
+ * Usage: 
+ * 1. Place one or more text files (stacks_rng_%d.txt) with noted Columns stack sequence into "evaluation" folder.
+ * 2. Launch main() method.
+ * 3. When the procession is finished/interrupted, see an HTML report on each stack sequence file in the project root.
+ * To interrupt the procession, either Stop the instance in IDE or press Ctrl+C in Terminal.
+ */
+public class Resolver {
     private static final String INPUT_DIR = "src/main/resources/inputs";
     private static final int sequenceEnd = ConfigManager.getInt("app.inputs.stack.sequence.end", 0);
     private static final int sequenceBegin = ConfigManager.getInt("app.inputs.stack.sequence.begin", 1);
